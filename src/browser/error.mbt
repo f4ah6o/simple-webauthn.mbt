@@ -26,13 +26,13 @@ fn browser_error_from_code(code : String, message : String) -> BrowserError {
 }
 
 ///|
-fn parse_browser_result(result_json : String) -> Result[Json, BrowserError] {
+fn parse_browser_result(result_json : String) -> Json raise BrowserError {
   let parsed = @json.parse(result_json) catch {
-    _ => return Err(Unknown("Failed to parse browser result payload"))
+    _ => raise Unknown("Failed to parse browser result payload")
   }
 
   guard parsed is Json::Object(obj) else {
-    return Err(InvalidResponse("Browser result payload must be an object"))
+    raise InvalidResponse("Browser result payload must be an object")
   }
 
   let ok = match obj.get("ok") {
@@ -42,8 +42,8 @@ fn parse_browser_result(result_json : String) -> Result[Json, BrowserError] {
 
   if ok {
     match obj.get("value") {
-      Some(value) => Ok(value)
-      None => Err(InvalidResponse("Browser result payload is missing value"))
+      Some(value) => value
+      None => raise InvalidResponse("Browser result payload is missing value")
     }
   } else {
     let code = match obj.get("code") {
@@ -54,6 +54,6 @@ fn parse_browser_result(result_json : String) -> Result[Json, BrowserError] {
       Some(Json::String(value)) => value
       _ => "Unknown browser error"
     }
-    Err(browser_error_from_code(code, message))
+    raise browser_error_from_code(code, message)
   }
 }
