@@ -16,13 +16,14 @@ pub suberror ClientDataError {
 
 ///|
 /// Expected operation types.
+#derive(Debug, Eq)
 pub(all) enum ClientDataType {
   Create // "webauthn.create" for registration
   Get // "webauthn.get" for authentication
-} derive(Show, Eq, Debug)
+}
 
 ///|
-pub extend ClientDataType with @moonbitlang/core/debug.Debug::{to_repr}
+pub extend ClientDataType with Debug::{to_repr}
 
 ///|
 fn ClientDataType::to_string(self : ClientDataType) -> String {
@@ -43,6 +44,7 @@ fn ClientDataType::from_string(s : String) -> ClientDataType? {
 
 ///|
 /// Parsed clientDataJSON structure.
+#derive(Debug, Eq)
 pub struct ClientData {
   /// The type of WebAuthn operation
   type_ : ClientDataType
@@ -58,7 +60,7 @@ pub struct ClientData {
   top_origin : String?
   /// Token binding (optional, rarely used)
   token_binding : Json?
-} derive(Show, Eq)
+}
 
 ///|
 /// Parse clientDataJSON from base64url-encoded string.
@@ -157,7 +159,7 @@ pub fn verify_client_data(
     return false
   }
   // Check challenge using constant-time comparison
-  if not(constant_time_equal(client_data.challenge, expected_challenge)) {
+  if !constant_time_equal(client_data.challenge, expected_challenge) {
     return false
   }
   // Check origin

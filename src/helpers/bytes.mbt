@@ -122,7 +122,7 @@ pub fn bytes_starts_with(bytes : Bytes, prefix : Bytes) -> Bool {
 /// Convert bytes to hex string (useful for debugging).
 pub fn bytes_to_hex(bytes : Bytes) -> String {
   let hex_chars = "0123456789abcdef"
-  let buf = StringBuilder::new()
+  let buf = StringBuilder()
   for i = 0; i < bytes.length(); i = i + 1 {
     let b = bytes[i].to_int()
     buf.write_char(hex_chars[(b >> 4) & 0x0f].to_int().unsafe_to_char())

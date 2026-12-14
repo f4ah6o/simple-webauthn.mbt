@@ -5,6 +5,7 @@ import {
   "f4ah6o/simple-webauthn/cbor",
   "f4ah6o/simple-webauthn/types",
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
 }
 
 // Values
@@ -14,9 +15,9 @@ pub fn base64url_encode(Bytes) -> String
 
 pub fn bytes_concat(Array[Bytes]) -> Bytes
 
-pub fn bytes_slice(Bytes, Int, Int) -> Bytes raise BytesError
+pub fn bytes_slice(Bytes, Int32, Int32) -> Bytes raise BytesError
 
-pub fn bytes_slice_from(Bytes, Int) -> Bytes raise BytesError
+pub fn bytes_slice_from(Bytes, Int32) -> Bytes raise BytesError
 
 pub fn bytes_starts_with(Bytes, Bytes) -> Bool
 
@@ -64,13 +65,13 @@ pub fn parse_client_data_json(String) -> ClientData raise ClientDataError
 
 pub fn parse_client_data_json_string(String) -> ClientData raise ClientDataError
 
-pub fn parse_client_data_json_value(Json) -> ClientData raise ClientDataError
+pub fn parse_client_data_json_value(@json.Json) -> ClientData raise ClientDataError
 
-pub fn read_u16_be(Bytes, Int) -> UInt raise BytesError
+pub fn read_u16_be(Bytes, Int32) -> UInt32 raise BytesError
 
-pub fn read_u32_be(Bytes, Int) -> UInt raise BytesError
+pub fn read_u32_be(Bytes, Int32) -> UInt32 raise BytesError
 
-pub fn read_u64_be(Bytes, Int) -> UInt64 raise BytesError
+pub fn read_u64_be(Bytes, Int32) -> UInt64 raise BytesError
 
 pub fn verify_client_data(ClientData, ClientDataType, Bytes, String) -> Bool
 
@@ -85,7 +86,7 @@ pub suberror AttestationObjectError {
 }
 
 pub suberror AuthenticatorDataError {
-  TooShort(Int, Int)
+  TooShort(Int32, Int32)
   InvalidFlags(Byte)
   InvalidAAGUID
   InvalidCredentialId
@@ -94,15 +95,15 @@ pub suberror AuthenticatorDataError {
 }
 
 pub suberror Base64URLError {
-  InvalidChar(Int)
+  InvalidChar(Int32)
   InvalidPadding
   InvalidLength
   DecodeFailed(String)
 }
 
 pub suberror BytesError {
-  OutOfBounds(Int, Int)
-  InvalidLength(Int, Int)
+  OutOfBounds(Int32, Int32)
+  InvalidLength(Int32, Int32)
 }
 
 pub suberror ClientDataError {
@@ -114,6 +115,7 @@ pub suberror ClientDataError {
 }
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub enum AttestationFormat {
   None
   Packed
@@ -123,24 +125,27 @@ pub enum AttestationFormat {
   FidoU2F
   Apple
   Unknown(String)
-} derive(Eq, Show)
+}
 pub fn AttestationFormat::from_string(String) -> Self
 pub fn AttestationFormat::to_string(Self) -> String
 
+#derive(Eq, @debug.Debug)
 pub struct AttestationObject {
   fmt : AttestationFormat
   att_stmt : @cbor.CborValue
   auth_data_raw : Bytes
   auth_data : AuthenticatorData
-} derive(Eq, Show)
+}
 
+#derive(Eq, @debug.Debug)
 pub struct AttestedCredentialData {
   aaguid : Bytes
   credential_id : Bytes
   credential_public_key : Bytes
-  length : Int
-} derive(Eq, Show)
+  length : Int32
+}
 
+#derive(Eq, @debug.Debug)
 pub struct AuthFlags {
   user_present : Bool
   user_verified : Bool
@@ -149,17 +154,19 @@ pub struct AuthFlags {
   attested_credential_data : Bool
   extension_data : Bool
   raw : Byte
-} derive(Eq, Show)
+}
 
+#derive(Eq, @debug.Debug)
 pub struct AuthenticatorData {
   rp_id_hash : Bytes
   flags : AuthFlags
-  sign_count : UInt
+  sign_count : UInt32
   attested_credential_data : AttestedCredentialData?
   extensions : Bytes?
-  length : Int
-} derive(Eq, Show)
+  length : Int32
+}
 
+#derive(Eq, @debug.Debug)
 pub struct ClientData {
   type_ : ClientDataType
   challenge : Bytes
@@ -167,13 +174,14 @@ pub struct ClientData {
   origin : String
   cross_origin : Bool
   top_origin : String?
-  token_binding : Json?
-} derive(Eq, Show)
+  token_binding : @json.Json?
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ClientDataType {
   Create
   Get
-} derive(Eq, Show, @debug.Debug)
+}
 pub fn ClientDataType::to_repr(Self) -> @debug.Repr
 
 // Type aliases

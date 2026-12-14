@@ -3,8 +3,8 @@ name = "f4ah6o/simple-webauthn"
 version = "0.2.0"
 
 import {
-  "moonbitlang/async@0.22.4",
-  "moonbitlang/x@0.5.5",
+  "moonbitlang/async@0.22.11",
+  "moonbitlang/x@0.5.9",
   "mizchi/js_core@0.13.0",
 }
 
