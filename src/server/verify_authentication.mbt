@@ -585,18 +585,20 @@ pub fn verify_authentication_response_b64(
 /// - `options`: Verification options (challenge, origin, rpId, credential)
 ///
 /// ## Returns
-/// - `Ok(VerifiedAuthentication)` on success
-/// - `Err(AuthenticationVerifyError)` on failure
+/// - `VerifiedAuthentication` on success
+///
+/// ## Errors
+/// - `AuthenticationVerifyError` on failure
 ///
 /// ## Example
 /// ```
-/// let result = verify_authentication_response_async(
+/// let verified = verify_authentication_response_async(
 ///   credential_id_bytes,
 ///   client_data_json_bytes,
 ///   authenticator_data_bytes,
 ///   signature_bytes,
 ///   options
-/// ).wait()
+/// )
 /// ```
 pub async fn verify_authentication_response_async(
   credential_id : Bytes,
@@ -604,99 +606,57 @@ pub async fn verify_authentication_response_async(
   authenticator_data_bytes : Bytes,
   signature : Bytes,
   options : VerifyAuthenticationOptions,
-) -> Result[VerifiedAuthentication, AuthenticationVerifyError] {
+) -> VerifiedAuthentication raise AuthenticationVerifyError {
   // Step 0: Validate expected RP ID and expected origins (SimpleWebAuthn v14.1.0)
-  let opts_check = try {
-    validate_expected_auth_options(options)
-    Ok(())
-  } catch {
-    e => Err(e)
-  }
-  guard opts_check is Ok(_) else { return Err(opts_check.unwrap_err()) }
+  validate_expected_auth_options(options)
 
   // Step 1: Verify credential ID matches stored credential
-  let cred_check = try {
-    verify_credential_id(credential_id, options)
-    Ok(())
-  } catch {
-    e => Err(e)
-  }
-  guard cred_check is Ok(_) else { return Err(cred_check.unwrap_err()) }
+  verify_credential_id(credential_id, options)
 
   // Step 2: Parse and verify clientDataJSON
-  let client_data_result = try {
-    let _ = parse_and_verify_auth_client_data(client_data_json, options)
-    Ok(())
-  } catch {
-    e => Err(e)
-  }
-  guard client_data_result is Ok(_) else {
-    return Err(client_data_result.unwrap_err())
-  }
+  let _client_data = parse_and_verify_auth_client_data(
+    client_data_json, options,
+  )
 
   // Step 3: Parse authenticatorData
-  let auth_data_result = Ok(
-    @helpers.parse_authenticator_data(authenticator_data_bytes) catch {
-      @helpers.AuthenticatorDataError::TooShort(expected, actual) =>
-        raise AuthenticatorDataParseError(
-          "Data too short: expected at least \{expected} bytes, got \{actual}",
-        )
-      @helpers.AuthenticatorDataError::InvalidFlags(byte) =>
-        raise AuthenticatorDataParseError("Invalid flags byte: \{byte}")
-      @helpers.AuthenticatorDataError::InvalidAAGUID =>
-        raise AuthenticatorDataParseError("Invalid AAGUID")
-      @helpers.AuthenticatorDataError::InvalidCredentialId =>
-        raise AuthenticatorDataParseError("Invalid credential ID")
-      @helpers.AuthenticatorDataError::InvalidPublicKey(msg) =>
-        raise AuthenticatorDataParseError("Invalid public key: \{msg}")
-      @helpers.AuthenticatorDataError::CborDecodeError(msg) =>
-        raise AuthenticatorDataParseError("CBOR decode error: \{msg}")
-    },
-  ) catch {
-    e => Err(e)
-  }
-  let auth_data = match auth_data_result {
-    Ok(data) => data
-    Err(e) => return Err(e)
+  let auth_data = @helpers.parse_authenticator_data(authenticator_data_bytes) catch {
+    @helpers.AuthenticatorDataError::TooShort(expected, actual) =>
+      raise AuthenticatorDataParseError(
+        "Data too short: expected at least \{expected} bytes, got \{actual}",
+      )
+    @helpers.AuthenticatorDataError::InvalidFlags(byte) =>
+      raise AuthenticatorDataParseError("Invalid flags byte: \{byte}")
+    @helpers.AuthenticatorDataError::InvalidAAGUID =>
+      raise AuthenticatorDataParseError("Invalid AAGUID")
+    @helpers.AuthenticatorDataError::InvalidCredentialId =>
+      raise AuthenticatorDataParseError("Invalid credential ID")
+    @helpers.AuthenticatorDataError::InvalidPublicKey(msg) =>
+      raise AuthenticatorDataParseError("Invalid public key: \{msg}")
+    @helpers.AuthenticatorDataError::CborDecodeError(msg) =>
+      raise AuthenticatorDataParseError("CBOR decode error: \{msg}")
   }
 
   // Step 4: Verify authenticatorData
-  let auth_verify = try {
-    verify_auth_authenticator_data(auth_data, options)
-    Ok(())
-  } catch {
-    e => Err(e)
-  }
-  guard auth_verify is Ok(_) else { return Err(auth_verify.unwrap_err()) }
+  verify_auth_authenticator_data(auth_data, options)
 
   // Step 5: Parse public key from COSE format (EC2, OKP, RSA)
-  let public_key_result = Ok(
-    @crypto.parse_cose_public_key(options.credential.public_key) catch {
-      @crypto.ECDSAError::InvalidPublicKey(msg) =>
-        raise AuthenticationVerifyError::InvalidPublicKey(
-          "Invalid COSE key: \{msg}",
-        )
-      @crypto.ECDSAError::UnsupportedAlgorithm(alg) =>
-        raise AuthenticationVerifyError::InvalidPublicKey(
-          "Unsupported algorithm: \{alg}",
-        )
-      @crypto.ECDSAError::InvalidSignature(msg) =>
-        raise AuthenticationVerifyError::InvalidPublicKey(
-          "Unexpected error: \{msg}",
-        )
-      @crypto.ECDSAError::VerificationFailed(msg) =>
-        raise AuthenticationVerifyError::InvalidPublicKey(
-          "Unexpected error: \{msg}",
-        )
-    },
-  ) catch {
-    AuthenticationVerifyError::InvalidPublicKey(msg) =>
-      Err(AuthenticationVerifyError::InvalidPublicKey(msg))
-    _ => Err(AuthenticationVerifyError::InvalidPublicKey("Unknown error"))
-  }
-  let public_key = match public_key_result {
-    Ok(pk) => pk
-    Err(e) => return Err(e)
+  let public_key = @crypto.parse_cose_public_key(options.credential.public_key) catch {
+    @crypto.ECDSAError::InvalidPublicKey(msg) =>
+      raise AuthenticationVerifyError::InvalidPublicKey(
+        "Invalid COSE key: \{msg}",
+      )
+    @crypto.ECDSAError::UnsupportedAlgorithm(alg) =>
+      raise AuthenticationVerifyError::InvalidPublicKey(
+        "Unsupported algorithm: \{alg}",
+      )
+    @crypto.ECDSAError::InvalidSignature(msg) =>
+      raise AuthenticationVerifyError::InvalidPublicKey(
+        "Unexpected error: \{msg}",
+      )
+    @crypto.ECDSAError::VerificationFailed(msg) =>
+      raise AuthenticationVerifyError::InvalidPublicKey(
+        "Unexpected error: \{msg}",
+      )
   }
 
   // Step 6: Verify signature using WebCrypto
@@ -705,32 +665,28 @@ pub async fn verify_authentication_response_async(
   let signed_data = concat_bytes(authenticator_data_bytes, client_data_hash)
   let sig_valid = @crypto.verify_cose_signature_async(
     public_key, signature, signed_data,
-  )
+  ) catch {
+    _ => false
+  }
   if !sig_valid {
-    return Err(SignatureVerificationFailed("Signature verification failed"))
+    raise SignatureVerificationFailed("Signature verification failed")
   }
 
   // Step 7: Verify sign count
-  let count_result = try {
-    verify_sign_count(
-      auth_data.sign_count,
-      options.credential.sign_count,
-      options.sign_count_policy,
-    )
-    Ok(())
-  } catch {
-    e => Err(e)
-  }
-  guard count_result is Ok(_) else { return Err(count_result.unwrap_err()) }
+  verify_sign_count(
+    auth_data.sign_count,
+    options.credential.sign_count,
+    options.sign_count_policy,
+  )
 
   // Build result
-  Ok({
+  {
     credential_id,
     new_sign_count: auth_data.sign_count,
     user_verified: auth_data.flags.user_verified,
     backup_eligible: auth_data.flags.backup_eligible,
     backup_state: auth_data.flags.backup_state,
-  })
+  }
 }
 
 ///|
@@ -743,19 +699,19 @@ pub async fn verify_authentication_response_b64_async(
   authenticator_data_b64 : String,
   signature_b64 : String,
   options : VerifyAuthenticationOptions,
-) -> Result[VerifiedAuthentication, AuthenticationVerifyError] {
+) -> VerifiedAuthentication raise AuthenticationVerifyError {
   // Decode base64url
   let credential_id = @helpers.base64url_decode(credential_id_b64) catch {
-    _ => return Err(Base64DecodeError("Failed to decode credential ID"))
+    _ => raise Base64DecodeError("Failed to decode credential ID")
   }
   let client_data_json = @helpers.base64url_decode(client_data_json_b64) catch {
-    _ => return Err(Base64DecodeError("Failed to decode clientDataJSON"))
+    _ => raise Base64DecodeError("Failed to decode clientDataJSON")
   }
   let authenticator_data = @helpers.base64url_decode(authenticator_data_b64) catch {
-    _ => return Err(Base64DecodeError("Failed to decode authenticatorData"))
+    _ => raise Base64DecodeError("Failed to decode authenticatorData")
   }
   let signature = @helpers.base64url_decode(signature_b64) catch {
-    _ => return Err(Base64DecodeError("Failed to decode signature"))
+    _ => raise Base64DecodeError("Failed to decode signature")
   }
   verify_authentication_response_async(
     credential_id, client_data_json, authenticator_data, signature, options,
