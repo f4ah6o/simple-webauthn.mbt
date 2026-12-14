@@ -1,6 +1,7 @@
 ///|
 /// Options for authenticating with an existing credential.
 /// Sent from server to browser.
+#derive(Debug, Eq)
 pub struct PublicKeyCredentialRequestOptionsJSON {
   /// Challenge (Base64URL-encoded)
   challenge : Base64URLString
@@ -16,7 +17,7 @@ pub struct PublicKeyCredentialRequestOptionsJSON {
   hints : Array[PublicKeyCredentialHint]?
   /// Client extensions
   extensions : Json?
-} derive(Show, Eq)
+}
 
 ///|
 /// Create a new PublicKeyCredentialRequestOptionsJSON.
@@ -42,26 +43,26 @@ pub fn PublicKeyCredentialRequestOptionsJSON::new(
 
 ///|
 pub impl ToJson for PublicKeyCredentialRequestOptionsJSON with fn to_json(self) {
-  let obj : Map[String, Json] = {}
-  obj["challenge"] = self.challenge.to_json()
+  let obj : Map[String, Json] = Map([])
+  obj["challenge"] = ToJson::to_json(self.challenge)
   match self.timeout {
-    Some(t) => obj["timeout"] = t.to_json()
+    Some(t) => obj["timeout"] = ToJson::to_json(t)
     None => ()
   }
   match self.rp_id {
-    Some(id) => obj["rpId"] = id.to_json()
+    Some(id) => obj["rpId"] = ToJson::to_json(id)
     None => ()
   }
   match self.allow_credentials {
-    Some(ac) => obj["allowCredentials"] = ac.to_json()
+    Some(ac) => obj["allowCredentials"] = ToJson::to_json(ac)
     None => ()
   }
   match self.user_verification {
-    Some(uv) => obj["userVerification"] = uv.to_json()
+    Some(uv) => obj["userVerification"] = ToJson::to_json(uv)
     None => ()
   }
   match self.hints {
-    Some(h) => obj["hints"] = h.to_json()
+    Some(h) => obj["hints"] = ToJson::to_json(h)
     None => ()
   }
   match self.extensions {
@@ -118,6 +119,7 @@ pub impl FromJson for PublicKeyCredentialRequestOptionsJSON with fn from_json(
 
 ///|
 /// Authenticator assertion response from the browser (authentication).
+#derive(Debug, Eq)
 pub struct AuthenticatorAssertionResponseJSON {
   /// Base64URL-encoded client data JSON
   client_data_json : Base64URLString
@@ -127,16 +129,16 @@ pub struct AuthenticatorAssertionResponseJSON {
   signature : Base64URLString
   /// Base64URL-encoded user handle (if present)
   user_handle : Base64URLString?
-} derive(Show, Eq)
+}
 
 ///|
 pub impl ToJson for AuthenticatorAssertionResponseJSON with fn to_json(self) {
-  let obj : Map[String, Json] = {}
-  obj["clientDataJSON"] = self.client_data_json.to_json()
-  obj["authenticatorData"] = self.authenticator_data.to_json()
-  obj["signature"] = self.signature.to_json()
+  let obj : Map[String, Json] = Map([])
+  obj["clientDataJSON"] = ToJson::to_json(self.client_data_json)
+  obj["authenticatorData"] = ToJson::to_json(self.authenticator_data)
+  obj["signature"] = ToJson::to_json(self.signature)
   match self.user_handle {
-    Some(uh) => obj["userHandle"] = uh.to_json()
+    Some(uh) => obj["userHandle"] = ToJson::to_json(uh)
     None => ()
   }
   Json::object(obj)
@@ -171,6 +173,7 @@ pub impl FromJson for AuthenticatorAssertionResponseJSON with fn from_json(
 
 ///|
 /// Authentication response from the browser.
+#derive(Debug, Eq)
 pub struct AuthenticationResponseJSON {
   /// Base64URL-encoded credential ID
   id : Base64URLString
@@ -184,20 +187,20 @@ pub struct AuthenticationResponseJSON {
   client_extension_results : Json
   /// Credential type (always "public-key")
   type_ : PublicKeyCredentialType
-} derive(Show, Eq)
+}
 
 ///|
 pub impl ToJson for AuthenticationResponseJSON with fn to_json(self) {
-  let obj : Map[String, Json] = {}
-  obj["id"] = self.id.to_json()
-  obj["rawId"] = self.raw_id.to_json()
-  obj["response"] = self.response.to_json()
+  let obj : Map[String, Json] = Map([])
+  obj["id"] = ToJson::to_json(self.id)
+  obj["rawId"] = ToJson::to_json(self.raw_id)
+  obj["response"] = ToJson::to_json(self.response)
   match self.authenticator_attachment {
-    Some(a) => obj["authenticatorAttachment"] = a.to_json()
+    Some(a) => obj["authenticatorAttachment"] = ToJson::to_json(a)
     None => ()
   }
   obj["clientExtensionResults"] = self.client_extension_results
-  obj["type"] = self.type_.to_json()
+  obj["type"] = ToJson::to_json(self.type_)
   Json::object(obj)
 }
 

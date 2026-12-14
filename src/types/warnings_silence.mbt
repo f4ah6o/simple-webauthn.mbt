@@ -2,7 +2,7 @@
 /// Touch unused structs to keep warnings clean in checks.
 fn _touch_unused() -> Unit {
   let empty_bytes = Bytes::make(0, b'\x00')
-  let empty_obj : Map[String, Json] = {}
+  let empty_obj : Map[String, Json] = Map([])
   let empty_json = Json::object(empty_obj)
   let none_bytes : Bytes? = None
   let none_json : Json? = None
