@@ -69,7 +69,7 @@ extern "js" fn ffi_send_signal(
 
 ///|
 /// Send a WebAuthn Signal API notification to the browser's authenticator manager.
-pub async fn send_signal(signal : SignalRequest) -> Result[Unit, BrowserError] {
+pub async fn send_signal(signal : SignalRequest) -> Unit raise BrowserError {
   let (kind, payload) = match signal {
     UnknownCredential(rp_id~, credential_id~) => {
       let obj : Map[String, Json] = Map([])
@@ -96,10 +96,7 @@ pub async fn send_signal(signal : SignalRequest) -> Result[Unit, BrowserError] {
     }
   }
   let raw_result = ffi_send_signal(kind, payload).wait() catch {
-    _ => return Err(Unknown("Browser signal bridge failed"))
+    _ => raise Unknown("Browser signal bridge failed")
   }
-  match parse_browser_result(raw_result) {
-    Ok(_) => Ok(())
-    Err(error) => Err(error)
-  }
+  let _ = parse_browser_result(raw_result)
 }

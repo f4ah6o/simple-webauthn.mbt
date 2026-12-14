@@ -192,12 +192,14 @@ async test "start_registration_returns_not_supported" {
   ffi_test_reset_environment()
 
   let input = @browser.StartRegistrationInput::new(make_registration_options())
-  let result = @browser.start_registration(input)
-
-  match result {
-    Err(NotSupported(_)) => ()
-    _ => panic()
+  let rejected = try {
+    let _ = @browser.start_registration(input)
+    false
+  } catch {
+    @browser.BrowserError::NotSupported(_) => true
+    _ => false
   }
+  assert_true(rejected)
 }
 
 ///|
@@ -209,12 +211,14 @@ async test "start_authentication_autofill_not_supported" {
     make_authentication_options(),
     use_browser_autofill=true,
   )
-  let result = @browser.start_authentication(input)
-
-  match result {
-    Err(AutofillNotSupported(_)) => ()
-    _ => panic()
+  let rejected = try {
+    let _ = @browser.start_authentication(input)
+    false
+  } catch {
+    @browser.BrowserError::AutofillNotSupported(_) => true
+    _ => false
   }
+  assert_true(rejected)
 }
 
 ///|
@@ -228,12 +232,14 @@ async test "start_authentication_missing_autofill_input" {
     use_browser_autofill=true,
     verify_browser_autofill_input=true,
   )
-  let result = @browser.start_authentication(input)
-
-  match result {
-    Err(MissingAutofillInput(_)) => ()
-    _ => panic()
+  let rejected = try {
+    let _ = @browser.start_authentication(input)
+    false
+  } catch {
+    @browser.BrowserError::MissingAutofillInput(_) => true
+    _ => false
   }
+  assert_true(rejected)
 }
 
 ///|
@@ -243,9 +249,7 @@ async test "start_registration_maps_response" {
   ffi_test_install_registration_mock()
 
   let input = @browser.StartRegistrationInput::new(make_registration_options())
-  let result = @browser.start_registration(input)
-
-  guard result is Ok(response) else { panic() }
+  let response = @browser.start_registration(input)
   let response_json = ToJson::to_json(response)
   guard response_json is Json::Object(obj) else { panic() }
 
@@ -272,9 +276,7 @@ async test "start_authentication_maps_response" {
   let input = @browser.StartAuthenticationInput::new(
     make_authentication_options(),
   )
-  let result = @browser.start_authentication(input)
-
-  guard result is Ok(response) else { panic() }
+  let response = @browser.start_authentication(input)
   let response_json = ToJson::to_json(response)
   guard response_json is Json::Object(obj) else { panic() }
 

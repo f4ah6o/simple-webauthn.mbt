@@ -24,11 +24,11 @@ pub async fn get_browser_capabilities() -> BrowserCapabilities
 
 pub async fn platform_authenticator_is_available() -> Bool
 
-pub async fn send_signal(SignalRequest) -> Result[Unit, BrowserError]
+pub async fn send_signal(SignalRequest) -> Unit raise BrowserError
 
-pub async fn start_authentication(StartAuthenticationInput) -> Result[@types.AuthenticationResponseJSON, BrowserError]
+pub async fn start_authentication(StartAuthenticationInput) -> @types.AuthenticationResponseJSON raise BrowserError
 
-pub async fn start_registration(StartRegistrationInput) -> Result[@types.RegistrationResponseJSON, BrowserError]
+pub async fn start_registration(StartRegistrationInput) -> @types.RegistrationResponseJSON raise BrowserError
 
 // Errors
 pub suberror BrowserError {

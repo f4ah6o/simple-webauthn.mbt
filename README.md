@@ -93,16 +93,17 @@ let verify_options = @server.VerifyAuthenticationOptions::new(
   "example.com",
   credential,
 )
-let result = @server.verify_authentication_response_async(
-  credential_id,
-  client_data_json,
-  authenticator_data,
-  signature,
-  verify_options,
-)
-match result {
-  Ok(verified) => // Update stored_sign_count = verified.new_sign_count
-  Err(e) => // Handle error
+try {
+  let verified = @server.verify_authentication_response_async(
+    credential_id,
+    client_data_json,
+    authenticator_data,
+    signature,
+    verify_options,
+  )
+  // Update stored_sign_count = verified.new_sign_count
+} catch {
+  e => // Handle AuthenticationVerifyError
 }
 ```
 

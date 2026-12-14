@@ -158,14 +158,15 @@ pub fn generate_registration_options(
     None => default_algorithms
   }
   let pub_key_cred_params : Array[@types.PublicKeyCredentialParameters] = algorithm_ids.map(fn(
-    alg_id,
-  ) {
-    let alg = match @types.COSEAlgorithm::from_int(alg_id) {
-      Some(a) => a
-      None => @types.COSEAlgorithm::ES256 // Default to ES256 if unknown
-    }
-    @types.PublicKeyCredentialParameters::new(alg)
-  })
+      alg_id,
+    ) {
+      let alg = match @types.COSEAlgorithm::from_int(alg_id) {
+        Some(a) => a
+        None => @types.COSEAlgorithm::ES256 // Default to ES256 if unknown
+      }
+      @types.PublicKeyCredentialParameters::new(alg)
+    },
+  )
 
   // Build timeout
   let timeout = match input.timeout {

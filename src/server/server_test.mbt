@@ -1266,7 +1266,7 @@ async test "metadata_service_local_statement_strict" {
     "00112233-4455-6677-8899-aabbccddeeff",
     Json::object({ "description": ToJson::to_json("local-test") }),
   )
-  let init_result = @server.metadata_service_initialize(
+  @server.metadata_service_initialize(
     options=Some(
       @server.MetadataServiceInitializeOptions::new(
         mds_servers=Some([]),
@@ -1275,7 +1275,6 @@ async test "metadata_service_local_statement_strict" {
       ),
     ),
   )
-  guard init_result is Ok(_) else { panic() }
 
   let found = @server.metadata_service_get_statement(statement.aaguid) catch {
     _ => None
@@ -1286,7 +1285,7 @@ async test "metadata_service_local_statement_strict" {
 
 ///|
 async test "metadata_service_missing_statement_strict_errors" {
-  let init_result = @server.metadata_service_initialize(
+  @server.metadata_service_initialize(
     options=Some(
       @server.MetadataServiceInitializeOptions::new(
         mds_servers=Some([]),
@@ -1294,7 +1293,6 @@ async test "metadata_service_missing_statement_strict_errors" {
       ),
     ),
   )
-  guard init_result is Ok(_) else { panic() }
 
   let result = try {
     let _ = @server.metadata_service_get_statement(
@@ -1311,7 +1309,7 @@ async test "metadata_service_missing_statement_strict_errors" {
 
 ///|
 async test "metadata_service_missing_statement_permissive" {
-  let init_result = @server.metadata_service_initialize(
+  @server.metadata_service_initialize(
     options=Some(
       @server.MetadataServiceInitializeOptions::new(
         mds_servers=Some([]),
@@ -1319,7 +1317,6 @@ async test "metadata_service_missing_statement_permissive" {
       ),
     ),
   )
-  guard init_result is Ok(_) else { panic() }
 
   let found = @server.metadata_service_get_statement(
     "ffffffff-ffff-ffff-ffff-ffffffffffff",

@@ -12,7 +12,7 @@ pub fn StartRegistrationInput::new(
   use_auto_register~ : Bool = false,
   override_create_options~ : Json? = None,
 ) -> StartRegistrationInput {
-  { options_json, use_auto_register, override_create_options, }
+  { options_json, use_auto_register, override_create_options }
 }
 
 ///|
@@ -238,7 +238,7 @@ extern "js" fn ffi_start_registration(
 /// Begin authenticator registration via browser WebAuthn APIs.
 pub async fn start_registration(
   input : StartRegistrationInput,
-) -> Result[@types.RegistrationResponseJSON, BrowserError] {
+) -> @types.RegistrationResponseJSON raise BrowserError {
   let options_json = ToJson::to_json(input.options_json).stringify()
   let override_json = match input.override_create_options {
     Some(v) => v.stringify()
@@ -249,22 +249,17 @@ pub async fn start_registration(
     input.use_auto_register,
     override_json,
   ).wait() catch {
-    _ => return Err(Unknown("Browser registration bridge failed"))
+    _ => raise Unknown("Browser registration bridge failed")
   }
 
-  let value_json = match parse_browser_result(raw_result) {
-    Ok(value) => value
-    Err(error) => return Err(error)
-  }
+  let value_json = parse_browser_result(raw_result)
 
   let response : @types.RegistrationResponseJSON = @json.from_json(value_json) catch {
     decode_error =>
-      return Err(
-        InvalidResponse(
-          "Failed to decode registration response: \{decode_error.to_string()}",
-        ),
+      raise InvalidResponse(
+        "Failed to decode registration response: \{decode_error.to_string()}",
       )
   }
 
-  Ok(response)
+  response
 }
