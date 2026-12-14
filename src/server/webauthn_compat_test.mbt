@@ -251,19 +251,22 @@ async test "validation_rejects_empty_expected_origin_or_rpid" {
   }
   assert_true(auth_empty_origin)
 
-  let auth_async_empty_rpid = @server.verify_authentication_response_async(
-    b"id",
-    dummy,
-    dummy,
-    dummy,
-    @server.VerifyAuthenticationOptions::new(
-      challenge, "https://example.com", "   ", cred,
-    ),
-  )
-  assert_true(
-    auth_async_empty_rpid
-    is Err(@server.AuthenticationVerifyError::ValidationError(_)),
-  )
+  let auth_async_empty_rpid = try {
+    let _ = @server.verify_authentication_response_async(
+      b"id",
+      dummy,
+      dummy,
+      dummy,
+      @server.VerifyAuthenticationOptions::new(
+        challenge, "https://example.com", "   ", cred,
+      ),
+    )
+    false
+  } catch {
+    @server.AuthenticationVerifyError::ValidationError(_) => true
+    _ => false
+  }
+  assert_true(auth_async_empty_rpid)
 }
 
 ///|
@@ -275,14 +278,6 @@ async test "end_to_end_eddsa_and_es384_registration_and_authentication" {
     @encoding.Encoding::UTF8,
     "{\"type\":\"webauthn.create\",\"challenge\":\"\{challenge_b64}\",\"origin\":\"https://example.com\"}",
   )
-
-  // Generate an Ed25519 keypair by signing a placeholder first, then build auth_data
-  // and sign the real signed_data? We need the keypair before auth_data!
-  // Sign auth_data_placeholder to get public key x, or generate keypair via a 2-step helper.
-  let gen_ed = @json.parse(
-    ffi_srv_gen_ed25519_and_sign(@helpers.base64url_encode(b"init")),
-  )
-  let _ = gen_ed
 
   // Use ES384 for end-to-end authentication (sync + async)
   let assert_client_data = @encoding.encode(
@@ -357,7 +352,7 @@ async test "end_to_end_eddsa_and_es384_registration_and_authentication" {
   let async_auth = @server.verify_authentication_response_async(
     b"cred-es384", assert_client_data, assert_auth_data, sig384, auth_opts,
   )
-  assert_true(async_auth is Ok(_))
+  assert_eq(async_auth.new_sign_count, 1U)
 
   // EdDSA (-8) auth sync + async
   let ed_json = @json.parse(
@@ -384,7 +379,7 @@ async test "end_to_end_eddsa_and_es384_registration_and_authentication" {
   let async_ed = @server.verify_authentication_response_async(
     b"cred-ed", assert_client_data, assert_auth_data, sig_ed, auth_opts_ed,
   )
-  assert_true(async_ed is Ok(_))
+  assert_eq(async_ed.new_sign_count, 1U)
 }
 
 ///|
