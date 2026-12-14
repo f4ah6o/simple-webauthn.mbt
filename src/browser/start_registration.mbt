@@ -1,23 +1,27 @@
 ///|
+#derive(Debug, Eq)
 pub struct StartRegistrationInput {
   options_json : @types.PublicKeyCredentialCreationOptionsJSON
   use_auto_register : Bool
-} derive(Show, Eq)
+  override_create_options : Json?
+}
 
 ///|
 pub fn StartRegistrationInput::new(
   options_json : @types.PublicKeyCredentialCreationOptionsJSON,
   use_auto_register~ : Bool = false,
+  override_create_options~ : Json? = None,
 ) -> StartRegistrationInput {
-  { options_json, use_auto_register, }
+  { options_json, use_auto_register, override_create_options, }
 }
 
 ///|
 extern "js" fn ffi_start_registration(
   options_json : String,
   use_auto_register : Bool,
+  override_options_json : String,
 ) -> @js.Promise[String] =
-  #| async (options_json, use_auto_register) => {
+  #| async (options_json, use_auto_register, override_options_json) => {
   #|   const ok = (value) => JSON.stringify({ ok: true, value });
   #|   const err = (code, message) => JSON.stringify({ ok: false, code, message });
   #|
@@ -126,6 +130,16 @@ extern "js" fn ffi_start_registration(
   #|     if (typeof AbortController === "function") {
   #|       createOptions.signal = createNewAbortSignal();
   #|     }
+  #|     if (override_options_json) {
+  #|       const overrides = JSON.parse(override_options_json);
+  #|       if (overrides && typeof overrides === "object") {
+  #|         const { publicKey: pkOverrides, ...topOverrides } = overrides;
+  #|         Object.assign(createOptions, topOverrides);
+  #|         if (pkOverrides && typeof pkOverrides === "object") {
+  #|           Object.assign(createOptions.publicKey, pkOverrides);
+  #|         }
+  #|       }
+  #|     }
   #|
   #|     let credential;
   #|     try {
@@ -225,8 +239,16 @@ extern "js" fn ffi_start_registration(
 pub async fn start_registration(
   input : StartRegistrationInput,
 ) -> Result[@types.RegistrationResponseJSON, BrowserError] {
-  let options_json = input.options_json.to_json().stringify()
-  let raw_result = ffi_start_registration(options_json, input.use_auto_register).wait() catch {
+  let options_json = ToJson::to_json(input.options_json).stringify()
+  let override_json = match input.override_create_options {
+    Some(v) => v.stringify()
+    None => ""
+  }
+  let raw_result = ffi_start_registration(
+    options_json,
+    input.use_auto_register,
+    override_json,
+  ).wait() catch {
     _ => return Err(Unknown("Browser registration bridge failed"))
   }
 

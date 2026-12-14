@@ -1,17 +1,25 @@
 ///|
+#derive(Debug, Eq)
 pub struct StartAuthenticationInput {
   options_json : @types.PublicKeyCredentialRequestOptionsJSON
   use_browser_autofill : Bool
   verify_browser_autofill_input : Bool
-} derive(Show, Eq)
+  override_get_options : Json?
+}
 
 ///|
 pub fn StartAuthenticationInput::new(
   options_json : @types.PublicKeyCredentialRequestOptionsJSON,
   use_browser_autofill~ : Bool = false,
   verify_browser_autofill_input~ : Bool = true,
+  override_get_options~ : Json? = None,
 ) -> StartAuthenticationInput {
-  { options_json, use_browser_autofill, verify_browser_autofill_input, }
+  {
+    options_json,
+    use_browser_autofill,
+    verify_browser_autofill_input,
+    override_get_options,
+  }
 }
 
 ///|
@@ -19,8 +27,9 @@ extern "js" fn ffi_start_authentication(
   options_json : String,
   use_browser_autofill : Bool,
   verify_browser_autofill_input : Bool,
+  override_options_json : String,
 ) -> @js.Promise[String] =
-  #| async (options_json, use_browser_autofill, verify_browser_autofill_input) => {
+  #| async (options_json, use_browser_autofill, verify_browser_autofill_input, override_options_json) => {
   #|   const ok = (value) => JSON.stringify({ ok: true, value });
   #|   const err = (code, message) => JSON.stringify({ ok: false, code, message });
   #|
@@ -168,6 +177,16 @@ extern "js" fn ffi_start_authentication(
   #|     if (typeof AbortController === "function") {
   #|       getOptions.signal = createNewAbortSignal();
   #|     }
+  #|     if (override_options_json) {
+  #|       const overrides = JSON.parse(override_options_json);
+  #|       if (overrides && typeof overrides === "object") {
+  #|         const { publicKey: pkOverrides, ...topOverrides } = overrides;
+  #|         Object.assign(getOptions, topOverrides);
+  #|         if (pkOverrides && typeof pkOverrides === "object") {
+  #|           Object.assign(getOptions.publicKey, pkOverrides);
+  #|         }
+  #|       }
+  #|     }
   #|
   #|     let credential;
   #|     try {
@@ -224,11 +243,16 @@ extern "js" fn ffi_start_authentication(
 pub async fn start_authentication(
   input : StartAuthenticationInput,
 ) -> Result[@types.AuthenticationResponseJSON, BrowserError] {
-  let options_json = input.options_json.to_json().stringify()
+  let options_json = ToJson::to_json(input.options_json).stringify()
+  let override_json = match input.override_get_options {
+    Some(v) => v.stringify()
+    None => ""
+  }
   let raw_result = ffi_start_authentication(
     options_json,
     input.use_browser_autofill,
     input.verify_browser_autofill_input,
+    override_json,
   ).wait() catch {
     _ => return Err(Unknown("Browser authentication bridge failed"))
   }

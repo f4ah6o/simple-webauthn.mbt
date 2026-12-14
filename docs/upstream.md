@@ -1,24 +1,30 @@
 # Upstream feature tracking
 
-Reviewed against [SimpleWebAuthn v14.0.3](https://github.com/MasterKale/SimpleWebAuthn/tree/787ca8209e39bc5f868a6a42f6b98a1bc1c06206),
-commit `787ca8209e39bc5f868a6a42f6b98a1bc1c06206` (2026-10-02 review).
+Reviewed against [SimpleWebAuthn v14.2.0](https://github.com/MasterKale/SimpleWebAuthn/releases/tag/v14.2.0)
+(2026-12-14 review).
 This is a partial MoonBit port; the version is a comparison baseline, not a claim
-of complete v14 compatibility.
+of complete v14.2.0 compatibility.
 
 | Upstream feature | MoonBit status | Boundary |
 | --- | --- | --- |
-| Authentication `expectedTopOrigin` | Implemented in this update | Single/list builders; shared sync/async client-data validation |
-| `getBrowserCapabilities()` | Implemented in this update | Nine tri-state capabilities, with UVPAA and conditional-get fallbacks |
-| `browserSupportsPasskeys()` | Implemented in this update | True if platform passkeys, hybrid transport, or UVPAA is supported |
-| `sendSignal()` | Pending | Capability fields report support; they do not send signals |
-| PQC ML-DSA and runtime-dependent default algorithms | Pending | Cryptographic verification remains ES256 only |
-| Certificate attestation, cross-signed paths, trust-anchor/CRL updates | Pending | The port does not implement the upstream certificate verification stack |
-| Metadata service logger and MDS blob verification | Pending | Full upstream metadata verification/service behavior is outside this update |
-| Free-form transport strings | Pending | Existing MoonBit transport types remain unchanged |
+| Authentication & registration `expectedTopOrigin` (#837) | Implemented | Single/list builders on both `VerifyAuthenticationOptions` and `VerifyRegistrationOptions`; shared sync/async client-data validation |
+| Strict `expectedOrigin` / `expectedRPID` validation (#824) | Implemented | Empty or blank `expected_origins` and `expected_rp_id` are rejected in both registration and authentication verification |
+| Default registration algorithms order (#842) | Implemented | `generate_registration_options()` defaults to `[ES384 (-35), EdDSA (-8), ES256 (-7), RS256 (-257)]` |
+| Multi-algorithm COSE key parsing & signature verification | Implemented | Supports ES256/384/512, EdDSA (Ed25519), RS256/384/512, and PS256/384/512 in both sync (Node crypto) and async (WebCrypto) paths |
+| Packed self-attestation algorithm match (#839) | Implemented | Verifies `attStmt.alg` matches the credential COSE key algorithm and validates signature cryptographically |
+| CSPRNG challenge & user ID generation | Implemented | Uses `crypto.getRandomValues` / Node `crypto.randomBytes` via `@crypto.random_bytes` |
+| `getBrowserCapabilities()` & `browserSupportsPasskeys()` | Implemented | Nine tri-state capabilities with UVPAA and conditional-get fallbacks |
+| `sendSignal()` (WebAuthn Signal API) | Implemented | Supports `UnknownCredential`, `AllAcceptedCredentials`, and `CurrentUserDetails` |
+| `overrideCreateOptions` / `overrideGetOptions` (#840) | Implemented | Optional JSON escape hatch on `StartRegistrationInput` / `StartAuthenticationInput` merged into `navigator.credentials.create/get` |
+| Free-form transport strings | Implemented | `AuthenticatorTransport::Other(String)` preserves unknown/future non-empty transport strings |
+| PQC ML-DSA algorithms | Pending | Standard WebCrypto/Node runtimes do not yet expose ML-DSA uniformly |
+| Certificate attestation, cross-signed paths, trust-anchor/CRL updates (#832) | Pending | The port does not implement the upstream X.509 certificate path verification stack |
+| Metadata service logger and `ConvenienceMetadataService` (#812) | Pending | Full upstream MDS blob verification/service behavior is outside this port |
 
-## Cross-origin authentication
+## Cross-origin authentication & registration
 
-Add the embedding site's **top-level** origin to the existing options:
+Add the embedding site's **top-level** origin to `VerifyAuthenticationOptions`
+or `VerifyRegistrationOptions`:
 
 ```moonbit
 let options = @server.VerifyAuthenticationOptions::new(
@@ -41,12 +47,7 @@ that behavior; the allowlist cannot prove the embedding origin when it is absent
 Empty strings and JSON `null` are treated as unreported values. Other non-string
 `topOrigin` values are rejected by the port's typed parser.
 
-The existing constructors retain their call signatures. `ClientData` now includes
-`top_origin : String?`, and `VerifyAuthenticationOptions` includes
-`expected_top_origins : Array[String]?`; downstream code constructing these
-records directly must provide the new fields (usually `None`).
-
-## Browser capability detection
+## Browser capability detection & Signal API
 
 The exported support enum is `Supported`, `Unsupported`, or `Unknown`. A missing
 `getClientCapabilities()` API produces an all-unknown set, even if older fallback
@@ -56,11 +57,11 @@ through their equivalent older APIs. Explicit `true` and `false` values take
 precedence over fallbacks. Passkey support describes browser functionality; it
 does not establish that the user has a credential.
 
-The port conservatively returns unknown when the capability API fails. Malformed
-field values are treated as unknown; the two eligible fields can still be resolved
-by a successful fallback. A failed fallback leaves that field unknown. Upstream
-can throw in these cases. This intentional error handling adaptation matches the
-port's existing feature-detection helpers.
+`send_signal(SignalRequest)` dispatches WebAuthn Signal API calls
+(`PublicKeyCredential.signalUnknownCredential`,
+`signalAllAcceptedCredentials`, and `signalCurrentUserDetails`) and returns
+`Err(BrowserError::NotSupported(_))` when the browser does not expose the
+corresponding method.
 
 ## Reviewing future upstream releases
 

@@ -1,20 +1,20 @@
 # Mutation testing with turtles
 
 The first campaign is intentionally bounded to `src/server/top_origin.mbt` and
-`src/browser/capabilities.mbt`. It tests the new MoonBit policy decisions; it does
+`src/browser/capabilities.mbt`. It tests the MoonBit policy decisions; it does
 not measure the whole library or mutate JavaScript FFI bodies. Mocked browser
 tests separately exercise the capability API bridge.
 
 ## Reproduce
 
-Use MoonBit compiler `0.10.15+943464bfa` (Moon CLI `0.1.20261012`, build
-`748b63c`) and turtles commit
-`4d9baaa258c695e803a487283076e979e2c260ba` (`turtles --version`: `0.3.0`):
+Use MoonBit compiler `1.0.0-rc2+ca74ebe6d` (Moon CLI `0.1.20261207`, build
+`454d7df`) and turtles commit
+`a1d338f657d8cb853c96f737984f1eb6cbd86fda` (`turtles --version`: `0.5.1`):
 
 ```sh
-curl -fsSL https://cli.moonbitlang.com/install/unix.sh | MOONBIT_INSTALL_VERSION="0.10.15+943464bfa" bash
+curl -fsSL https://cli.moonbitlang.com/install/unix.sh | MOONBIT_INSTALL_VERSION="1.0.0-rc2+ca74ebe6d" bash
 moon update
-moon install https://github.com/f4ah6o/turtles.git cmd/turtles --rev 4d9baaa258c695e803a487283076e979e2c260ba
+moon install https://github.com/f4ah6o/turtles.git cmd/turtles --rev a1d338f657d8cb853c96f737984f1eb6cbd86fda
 turtles --dir . --target js --list
 turtles --dir . --target js --jobs 2 --fail-under 100 --json .turtles/report.json
 ```
@@ -30,7 +30,7 @@ Reports and survivor diffs are written under the automatically ignored
 
 ## Observed result
 
-On 2026-10-02, the documented campaign completed with 19 active mutations: 15
+On 2026-12-14, the documented campaign completed with 19 active mutations: 15
 killed, 4 unviable, and no survivors or timeouts. All four unviable mutations
 changed string concatenation in a way rejected by the type checker. The viable
 score was 100% (15/15).
@@ -40,7 +40,7 @@ score was 100% (15/15).
 | src/server/top_origin.mbt | 7 | 4 | 0 | 0 |
 | src/browser/capabilities.mbt | 8 | 0 | 0 | 0 |
 
-The full JavaScript release check also passed with 120 tests.
+The full JavaScript test suite also passed with 136 tests.
 
 ## CI gate and interpretation
 
