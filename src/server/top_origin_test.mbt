@@ -71,16 +71,20 @@ async test "verify_authentication_rejects_unlisted_cross_origin_async" {
     Some("https://frame.example"),
   )
   let credential_id = b"top-origin-credential"
-  let result = @server.verify_authentication_response_async(
-    credential_id,
-    client_data,
-    b"",
-    b"",
-    make_top_origin_options(Some(["https://trusted-frame.example"])),
-  )
-  assert_true(
-    result is Err(@server.AuthenticationVerifyError::ValidationError(_)),
-  )
+  let rejected = try {
+    let _ = @server.verify_authentication_response_async(
+      credential_id,
+      client_data,
+      b"",
+      b"",
+      make_top_origin_options(Some(["https://trusted-frame.example"])),
+    )
+    false
+  } catch {
+    @server.AuthenticationVerifyError::ValidationError(_) => true
+    _ => false
+  }
+  assert_true(rejected)
 }
 
 ///|

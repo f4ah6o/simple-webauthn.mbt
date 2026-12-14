@@ -21,19 +21,19 @@ pub fn metadata_service_get_statement(String) -> MetadataStatement? raise Metada
 
 pub fn metadata_service_get_statement_bytes(Bytes) -> MetadataStatement? raise MetadataServiceError
 
-pub async fn metadata_service_initialize(options? : MetadataServiceInitializeOptions?) -> Result[Unit, MetadataServiceError]
+pub async fn metadata_service_initialize(options? : MetadataServiceInitializeOptions?) -> Unit raise MetadataServiceError
 
-pub async fn metadata_service_refresh() -> Result[Unit, MetadataServiceError]
+pub async fn metadata_service_refresh() -> Unit raise MetadataServiceError
 
 pub fn set_root_certificates(RootCertIdentifier, Array[String]) -> Unit
 
 pub fn verify_authentication_response(Bytes, Bytes, Bytes, Bytes, VerifyAuthenticationOptions) -> VerifiedAuthentication raise AuthenticationVerifyError
 
-pub async fn verify_authentication_response_async(Bytes, Bytes, Bytes, Bytes, VerifyAuthenticationOptions) -> Result[VerifiedAuthentication, AuthenticationVerifyError]
+pub async fn verify_authentication_response_async(Bytes, Bytes, Bytes, Bytes, VerifyAuthenticationOptions) -> VerifiedAuthentication raise AuthenticationVerifyError
 
 pub fn verify_authentication_response_b64(String, String, String, String, VerifyAuthenticationOptions) -> VerifiedAuthentication raise AuthenticationVerifyError
 
-pub async fn verify_authentication_response_b64_async(String, String, String, String, VerifyAuthenticationOptions) -> Result[VerifiedAuthentication, AuthenticationVerifyError]
+pub async fn verify_authentication_response_b64_async(String, String, String, String, VerifyAuthenticationOptions) -> VerifiedAuthentication raise AuthenticationVerifyError
 
 pub fn verify_registration_response(Bytes, Bytes, VerifyRegistrationOptions) -> VerifiedRegistration raise RegistrationVerifyError
 

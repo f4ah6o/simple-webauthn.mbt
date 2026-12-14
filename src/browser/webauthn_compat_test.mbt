@@ -98,26 +98,31 @@ extern "js" fn ffi_test_install_override_get_mock(key : String) -> Unit =
 ///|
 async test "send_signal_not_supported" {
   ffi_test_clear_public_key_credential()
-  let unsupported = @browser.send_signal(
-    @browser.SignalRequest::UnknownCredential(
-      rp_id="example.com",
-      credential_id=@types.Base64URLString::new("cred-1"),
-    ),
-  )
-  assert_true(unsupported is Err(@browser.BrowserError::NotSupported(_)))
+  let unsupported = try {
+    @browser.send_signal(
+      @browser.SignalRequest::UnknownCredential(
+        rp_id="example.com",
+        credential_id=@types.Base64URLString::new("cred-1"),
+      ),
+    )
+    false
+  } catch {
+    @browser.BrowserError::NotSupported(_) => true
+    _ => false
+  }
+  assert_true(unsupported)
 }
 
 ///|
 async test "send_signal_unknown_credential" {
   let key = "__sig_unknown"
   ffi_test_install_signal_mock_for(key, "")
-  let res = @browser.send_signal(
+  @browser.send_signal(
     @browser.SignalRequest::UnknownCredential(
       rp_id="example.com",
       credential_id=@types.Base64URLString::new("cred-unknown"),
     ),
   )
-  assert_true(res is Ok(_))
   let calls = @json.parse(ffi_test_get_json_key(key))
   match calls {
     Array(items) => {
@@ -136,7 +141,7 @@ async test "send_signal_unknown_credential" {
 async test "send_signal_all_accepted_credentials" {
   let key = "__sig_accepted"
   ffi_test_install_signal_mock_for(key, "")
-  let res = @browser.send_signal(
+  @browser.send_signal(
     @browser.SignalRequest::AllAcceptedCredentials(
       rp_id="example.com",
       user_id=@types.Base64URLString::new("user-1"),
@@ -146,7 +151,6 @@ async test "send_signal_all_accepted_credentials" {
       ],
     ),
   )
-  assert_true(res is Ok(_))
   let calls = @json.parse(ffi_test_get_json_key(key))
   match calls {
     Array(items) => {
@@ -165,7 +169,7 @@ async test "send_signal_all_accepted_credentials" {
 async test "send_signal_current_user_details" {
   let key = "__sig_user"
   ffi_test_install_signal_mock_for(key, "")
-  let res = @browser.send_signal(
+  @browser.send_signal(
     @browser.SignalRequest::CurrentUserDetails(
       rp_id="example.com",
       user_id=@types.Base64URLString::new("user-1"),
@@ -173,7 +177,6 @@ async test "send_signal_current_user_details" {
       display_name="Alice",
     ),
   )
-  assert_true(res is Ok(_))
   let calls = @json.parse(ffi_test_get_json_key(key))
   match calls {
     Array(items) => {
@@ -192,13 +195,19 @@ async test "send_signal_current_user_details" {
 async test "send_signal_dom_error" {
   let key = "__sig_err"
   ffi_test_install_signal_mock_for(key, "UnknownError")
-  let dom_err = @browser.send_signal(
-    @browser.SignalRequest::UnknownCredential(
-      rp_id="example.com",
-      credential_id=@types.Base64URLString::new("cred-1"),
-    ),
-  )
-  assert_true(dom_err is Err(@browser.BrowserError::DomError(_)))
+  let dom_err = try {
+    @browser.send_signal(
+      @browser.SignalRequest::UnknownCredential(
+        rp_id="example.com",
+        credential_id=@types.Base64URLString::new("cred-1"),
+      ),
+    )
+    false
+  } catch {
+    @browser.BrowserError::DomError(_) => true
+    _ => false
+  }
+  assert_true(dom_err)
 }
 
 ///|
@@ -218,8 +227,7 @@ async test "start_registration_override_options_and_freeform_transport" {
     reg_opts,
     override_create_options=Some(create_override),
   )
-  let reg_res = @browser.start_registration(reg_input)
-  guard reg_res is Ok(reg_val) else { panic() }
+  let reg_val = @browser.start_registration(reg_input)
   assert_eq(
     reg_val.response.transports,
     Some([
@@ -252,8 +260,7 @@ async test "start_authentication_override_options" {
     auth_opts,
     override_get_options=Some(get_override),
   )
-  let auth_res = @browser.start_authentication(auth_input)
-  assert_true(auth_res is Ok(_))
+  let _ = @browser.start_authentication(auth_input)
   let captured_get = @json.parse(ffi_test_get_json_key(key))
   match captured_get {
     Object(m) => {
