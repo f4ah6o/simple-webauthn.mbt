@@ -6,6 +6,7 @@
 
 ///|
 /// Input parameters for generating authentication options.
+#derive(Debug)
 pub struct GenerateAuthenticationOptionsInput {
   /// Relying Party ID (domain). Required for non-discoverable credentials.
   rp_id : String?
@@ -22,7 +23,7 @@ pub struct GenerateAuthenticationOptionsInput {
   hints : Array[@types.PublicKeyCredentialHint]?
   /// Client extensions
   extensions : Json?
-} derive(Show)
+}
 
 ///|
 /// Create a new GenerateAuthenticationOptionsInput.

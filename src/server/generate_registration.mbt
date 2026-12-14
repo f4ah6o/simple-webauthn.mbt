@@ -6,14 +6,16 @@
 
 ///|
 /// Browser authenticator preference hint.
+#derive(Debug, Eq)
 pub enum PreferredAuthenticatorType {
   SecurityKey
   LocalDevice
   RemoteDevice
-} derive(Show, Eq)
+}
 
 ///|
 /// Input parameters for generating registration options.
+#derive(Debug)
 pub struct GenerateRegistrationOptionsInput {
   /// Human-readable name of the Relying Party (e.g., "ACME Corporation")
   rp_name : String
@@ -45,7 +47,7 @@ pub struct GenerateRegistrationOptionsInput {
   preferred_authenticator_type : PreferredAuthenticatorType?
   /// Client extensions
   extensions : Json?
-} derive(Show)
+}
 
 ///|
 /// Create a new GenerateRegistrationOptionsInput with required fields.
@@ -95,8 +97,8 @@ let default_challenge_length : Int32 = 32
 let default_user_id_length : Int32 = 32
 
 ///|
-/// Default supported algorithms: EdDSA (-8), ES256 (-7), RS256 (-257)
-let default_algorithms : Array[Int32] = [-8, -7, -257]
+/// Default supported algorithms (SimpleWebAuthn v14.2.0): ES384 (-35), EdDSA (-8), ES256 (-7), RS256 (-257)
+let default_algorithms : Array[Int32] = [-35, -8, -7, -257]
 
 ///|
 /// Generate random bytes using ChaCha8 PRNG.
@@ -111,14 +113,7 @@ let default_algorithms : Array[Int32] = [-8, -7, -257]
 /// 
 /// TODO: Implement platform-specific CSPRNG via FFI
 fn generate_random_bytes(length : Int32) -> Bytes {
-  // WARNING: This PRNG is not cryptographically secure without proper seeding!
-  // In production, replace with platform's CSPRNG.
-  let rng = @random.Rand::chacha8()
-  let arr : Array[Byte] = Array::make(length, b'\x00')
-  for i in 0..<length {
-    arr[i] = rng.uint(limit=256).to_byte()
-  }
-  Bytes::from_array(arr)
+  @crypto.random_bytes(length)
 }
 
 ///|
@@ -163,15 +158,14 @@ pub fn generate_registration_options(
     None => default_algorithms
   }
   let pub_key_cred_params : Array[@types.PublicKeyCredentialParameters] = algorithm_ids.map(fn(
-      alg_id,
-    ) {
-      let alg = match @types.COSEAlgorithm::from_int(alg_id) {
-        Some(a) => a
-        None => @types.COSEAlgorithm::ES256 // Default to ES256 if unknown
-      }
-      @types.PublicKeyCredentialParameters::new(alg)
-    },
-  )
+    alg_id,
+  ) {
+    let alg = match @types.COSEAlgorithm::from_int(alg_id) {
+      Some(a) => a
+      None => @types.COSEAlgorithm::ES256 // Default to ES256 if unknown
+    }
+    @types.PublicKeyCredentialParameters::new(alg)
+  })
 
   // Build timeout
   let timeout = match input.timeout {
@@ -192,27 +186,21 @@ pub fn generate_registration_options(
 
   match input.preferred_authenticator_type {
     Some(PreferredAuthenticatorType::SecurityKey) =>
-      if not(
-          hints
-          .iter()
-          .any(fn(h) { h == @types.PublicKeyCredentialHint::SecurityKey }),
-        ) {
+      if !hints
+        .iter()
+        .any(fn(h) { h == @types.PublicKeyCredentialHint::SecurityKey }) {
         hints.push(@types.PublicKeyCredentialHint::SecurityKey)
       }
     Some(PreferredAuthenticatorType::LocalDevice) =>
-      if not(
-          hints
-          .iter()
-          .any(fn(h) { h == @types.PublicKeyCredentialHint::ClientDevice }),
-        ) {
+      if !hints
+        .iter()
+        .any(fn(h) { h == @types.PublicKeyCredentialHint::ClientDevice }) {
         hints.push(@types.PublicKeyCredentialHint::ClientDevice)
       }
     Some(PreferredAuthenticatorType::RemoteDevice) =>
-      if not(
-          hints
-          .iter()
-          .any(fn(h) { h == @types.PublicKeyCredentialHint::Hybrid }),
-        ) {
+      if !hints
+        .iter()
+        .any(fn(h) { h == @types.PublicKeyCredentialHint::Hybrid }) {
         hints.push(@types.PublicKeyCredentialHint::Hybrid)
       }
     None => ()
@@ -244,10 +232,10 @@ pub fn generate_registration_options(
 fn ensure_cred_props_extension(extensions : Json?) -> Json? {
   match extensions {
     Some(Json::Object(existing)) => {
-      existing["credProps"] = true.to_json()
+      existing["credProps"] = ToJson::to_json(true)
       Some(Json::object(existing))
     }
     Some(other) => Some(other)
-    None => Some(Json::object({ "credProps": true.to_json() }))
+    None => Some(Json::object({ "credProps": ToJson::to_json(true) }))
   }
 }

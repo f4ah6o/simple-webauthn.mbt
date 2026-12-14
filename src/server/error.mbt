@@ -12,6 +12,7 @@
 /// let options = VerifyAuthenticationOptions::new(...)
 ///   .with_sign_count_policy(SignCountPolicy::AllowZero)
 /// ```
+#derive(Debug, Eq)
 pub enum SignCountPolicy {
   /// Strict validation: counter must always increase.
   /// Use this for high-security scenarios with hardware authenticators.
@@ -24,7 +25,7 @@ pub enum SignCountPolicy {
   /// Use this if you have many synced passkeys and prefer availability
   /// over clone detection. Consider logging warnings instead.
   Permissive
-} derive(Show, Eq)
+}
 
 ///|
 /// Error types for registration verification.
@@ -111,6 +112,7 @@ pub suberror AuthenticationVerifyError {
 
 ///|
 /// Result of successful registration verification.
+#derive(Debug, Eq)
 pub struct VerifiedRegistration {
   /// The credential ID to store (base64url encoded for storage)
   credential_id : Bytes
@@ -130,15 +132,18 @@ pub struct VerifiedRegistration {
   attestation_format : @helpers.AttestationFormat
   /// Whether attestation was verified (false if fmt=none or not implemented)
   attestation_verified : Bool
-} derive(Show, Eq)
+}
 
 ///|
 /// Options for registration verification.
+#derive(Debug, Eq)
 pub struct VerifyRegistrationOptions {
   /// Expected challenge (must match clientDataJSON.challenge)
   expected_challenge : Bytes
   /// Expected origin(s) - at least one must match
   expected_origins : Array[String]
+  /// Expected top-level origin(s) for cross-origin registration
+  expected_top_origins : Array[String]?
   /// Expected rpId (hashed and compared with authenticatorData.rpIdHash)
   expected_rp_id : String
   /// Optional additional expected rpIds (at least one hash must match)
@@ -152,7 +157,7 @@ pub struct VerifyRegistrationOptions {
   /// Whether SafetyNet CTS profile check should be enforced.
   /// This flag is currently reserved for compatibility with upstream options.
   attestation_safetynet_enforce_cts_check : Bool
-} derive(Show, Eq)
+}
 
 ///|
 /// Create default verification options.
@@ -164,6 +169,7 @@ pub fn VerifyRegistrationOptions::new(
   {
     expected_challenge: challenge,
     expected_origins: [origin],
+    expected_top_origins: None,
     expected_rp_id: rp_id,
     expected_rp_ids: None,
     expected_types: None,
@@ -183,6 +189,7 @@ pub fn VerifyRegistrationOptions::with_origins(
   {
     expected_challenge: challenge,
     expected_origins: origins,
+    expected_top_origins: None,
     expected_rp_id: rp_id,
     expected_rp_ids: None,
     expected_types: None,
@@ -206,6 +213,7 @@ pub fn VerifyRegistrationOptions::with_rp_ids(
   {
     expected_challenge: challenge,
     expected_origins: origins,
+    expected_top_origins: None,
     expected_rp_id: first_rp_id,
     expected_rp_ids: Some(rp_ids),
     expected_types: None,
@@ -266,4 +274,22 @@ pub fn VerifyRegistrationOptions::with_attestation_safetynet_enforce_cts_check(
   enforce : Bool,
 ) -> VerifyRegistrationOptions {
   { ..self, attestation_safetynet_enforce_cts_check: enforce, }
+}
+
+///|
+/// Require one of the configured top-level origins for cross-origin registration.
+pub fn VerifyRegistrationOptions::with_expected_top_origin(
+  self : VerifyRegistrationOptions,
+  expected_top_origin : String,
+) -> VerifyRegistrationOptions {
+  { ..self, expected_top_origins: Some([expected_top_origin]), }
+}
+
+///|
+/// Require one of the configured top-level origins for cross-origin registration.
+pub fn VerifyRegistrationOptions::with_expected_top_origins(
+  self : VerifyRegistrationOptions,
+  expected_top_origins : Array[String],
+) -> VerifyRegistrationOptions {
+  { ..self, expected_top_origins: Some(expected_top_origins), }
 }
