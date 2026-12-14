@@ -161,7 +161,7 @@ let default_mds_server : String = "https://mds.fidoalliance.org/"
 /// Local statements are always loaded first, then MDS servers are fetched.
 pub async fn metadata_service_initialize(
   options~ : MetadataServiceInitializeOptions? = None,
-) -> Result[Unit, MetadataServiceError] {
+) -> Unit raise MetadataServiceError {
   let resolved = match options {
     Some(v) => v
     None => MetadataServiceInitializeOptions::new()
@@ -193,28 +193,23 @@ pub async fn metadata_service_initialize(
     let fetch_text = ffi_fetch_text(url).wait() catch { _ => None }
     let jwt = match fetch_text {
       Some(text) => text
-      None =>
-        return Err(FetchFailed("Failed to fetch metadata BLOB from \{url}"))
+      None => raise FetchFailed("Failed to fetch metadata BLOB from \{url}")
     }
     let payload_str = match ffi_extract_jwt_payload(jwt) {
       Some(v) => v
-      None => return Err(InvalidJWT("Failed to decode JWT payload from \{url}"))
+      None => raise InvalidJWT("Failed to decode JWT payload from \{url}")
     }
-    let entries = parse_mds_payload_entries(payload_str) catch {
-      err => return Err(err)
-    }
+    let entries = parse_mds_payload_entries(payload_str)
     for entry in entries {
       metadata_service_state.blob_cache[entry.aaguid] = entry
       metadata_service_state.statement_cache[entry.aaguid] = entry.metadata_statement
     }
   }
-
-  Ok(())
 }
 
 ///|
 /// Refresh metadata from previously configured servers.
-pub async fn metadata_service_refresh() -> Result[Unit, MetadataServiceError] {
+pub async fn metadata_service_refresh() -> Unit raise MetadataServiceError {
   metadata_service_initialize(
     options=Some(
       MetadataServiceInitializeOptions::new(
