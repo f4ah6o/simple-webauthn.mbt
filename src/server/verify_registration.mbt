@@ -62,6 +62,9 @@ pub fn verify_registration_response(
   attestation_object : Bytes,
   options : VerifyRegistrationOptions,
 ) -> VerifiedRegistration raise RegistrationVerifyError {
+  // Step 0: Validate expected RP ID and expected origins (SimpleWebAuthn v14.1.0)
+  validate_expected_registration_options(options)
+
   // Step 1: Parse and verify clientDataJSON
   let client_data = parse_and_verify_client_data(client_data_json, options)
   let _ = client_data
@@ -145,7 +148,7 @@ fn parse_and_verify_client_data(
   }
   match options.expected_types {
     Some(expected_types) =>
-      if not(expected_types.iter().any(fn(t) { t == actual_type })) {
+      if !expected_types.iter().any(fn(t) { t == actual_type }) {
         raise InvalidClientDataType("Unexpected type '\{actual_type}'")
       }
     None =>
@@ -157,20 +160,29 @@ fn parse_and_verify_client_data(
   }
 
   // Verify challenge
-  if not(
-      @helpers.constant_time_equal(
-        client_data.challenge,
-        options.expected_challenge,
-      ),
+  if !@helpers.constant_time_equal(
+      client_data.challenge,
+      options.expected_challenge,
     ) {
     raise ChallengeMismatch("Challenge does not match expected value")
+  }
+
+  // Verify the top-level origin when the browser reports cross-origin use (SimpleWebAuthn v14.2.0)
+  match
+    top_origin_error_message(
+      client_data.cross_origin,
+      client_data.top_origin,
+      options.expected_top_origins,
+    ) {
+    Some(message) => raise ValidationError(message)
+    None => ()
   }
 
   // Verify origin
   let origin_matches = options.expected_origins
     .iter()
     .any(fn(expected) { client_data.origin == expected })
-  if not(origin_matches) {
+  if !origin_matches {
     raise OriginMismatch(
       "Origin '\{client_data.origin}' not in allowed origins",
     )
@@ -195,22 +207,22 @@ fn verify_authenticator_data(
       let expected_hash = @crypto.hash_rp_id(rp_id)
       @helpers.constant_time_equal(auth_data.rp_id_hash, expected_hash)
     })
-  if not(rp_id_matches) {
+  if !rp_id_matches {
     raise RpIdHashMismatch("rpIdHash does not match expected rpId")
   }
 
   // Verify UP (user present) flag
-  if options.require_user_presence && not(auth_data.flags.user_present) {
+  if options.require_user_presence && !auth_data.flags.user_present {
     raise UserNotPresent
   }
 
   // Verify UV (user verified) flag if required
-  if options.require_user_verification && not(auth_data.flags.user_verified) {
+  if options.require_user_verification && !auth_data.flags.user_verified {
     raise UserVerificationRequired
   }
 
   // Verify AT (attested credential data) flag
-  if not(auth_data.flags.attested_credential_data) {
+  if !auth_data.flags.attested_credential_data {
     raise AttestedCredentialDataMissing
   }
 }
@@ -236,8 +248,8 @@ fn extract_credential_data(
     )
   }
 
-  // Parse and validate public key
-  let public_key = @crypto.parse_cose_ec2_key(acd.credential_public_key) catch {
+  // Parse and validate public key (EC2, OKP, RSA)
+  let public_key = @crypto.parse_cose_public_key(acd.credential_public_key) catch {
     @crypto.ECDSAError::InvalidPublicKey(msg) =>
       raise InvalidPublicKey("Invalid COSE key: \{msg}")
     @crypto.ECDSAError::UnsupportedAlgorithm(alg) =>
@@ -247,7 +259,7 @@ fn extract_credential_data(
     @crypto.ECDSAError::VerificationFailed(msg) =>
       raise InvalidPublicKey("Unexpected error: \{msg}")
   }
-  (acd.credential_id, acd.credential_public_key, public_key.alg)
+  (acd.credential_id, acd.credential_public_key, public_key.algorithm())
 }
 
 ///|
@@ -330,14 +342,8 @@ fn verify_packed_attestation(
     None => raise AttestationSignatureInvalid("packed attestation missing sig")
   }
 
-  if alg != -7 {
-    raise AttestationSignatureInvalid(
-      "packed attestation algorithm \{alg} is not supported",
-    )
-  }
-
-  // self-attestation: verify signature using credential public key.
-  let cose_key = @crypto.parse_cose_ec2_key(credential_public_key) catch {
+  // self-attestation: verify signature using credential public key (SimpleWebAuthn v14.2.0)
+  let cose_key = @crypto.parse_cose_public_key(credential_public_key) catch {
     @crypto.ECDSAError::InvalidPublicKey(msg) =>
       raise InvalidPublicKey("Invalid COSE key: \{msg}")
     @crypto.ECDSAError::UnsupportedAlgorithm(value) =>
@@ -347,9 +353,14 @@ fn verify_packed_attestation(
     @crypto.ECDSAError::VerificationFailed(msg) =>
       raise InvalidPublicKey("Verification failed: \{msg}")
   }
+  if alg != cose_key.algorithm() {
+    raise AttestationSignatureInvalid(
+      "packed attestation algorithm \{alg} does not match credential public key algorithm \{cose_key.algorithm()}",
+    )
+  }
   let signed_data = @crypto.create_signed_data(auth_data_raw, client_data_json)
-  let verified = @crypto.verify_es256_sync(cose_key, sig, signed_data)
-  if not(verified) {
+  let verified = @crypto.verify_cose_signature_sync(cose_key, sig, signed_data)
+  if !verified {
     raise AttestationSignatureInvalid(
       "packed attestation signature verification failed",
     )
@@ -365,7 +376,7 @@ fn verify_attestation_has_required_fields(
 ) -> Bool raise RegistrationVerifyError {
   let stmt_entries = as_att_stmt_entries(format_name, att_stmt)
   for required in required_fields {
-    if not(att_stmt_has_key(stmt_entries, required)) {
+    if !att_stmt_has_key(stmt_entries, required) {
       raise AttestationSignatureInvalid(
         "\{format_name} attestation missing required field '\{required}'",
       )
@@ -460,4 +471,23 @@ pub fn verify_registration_response_b64(
     _ => raise Base64DecodeError("Failed to decode attestationObject")
   }
   verify_registration_response(client_data_json, attestation_object, options)
+}
+
+///|
+fn validate_expected_registration_options(
+  options : VerifyRegistrationOptions,
+) -> Unit raise RegistrationVerifyError {
+  if options.expected_origins.length() == 0 ||
+    options.expected_origins.iter().any(fn(o) { o.trim() == "" }) {
+    raise ValidationError(
+      "expected_origins must be a non-empty list of non-empty origin strings",
+    )
+  }
+  let rp_ids = match options.expected_rp_ids {
+    Some(ids) => ids
+    None => [options.expected_rp_id]
+  }
+  if rp_ids.length() == 0 || rp_ids.iter().any(fn(id) { id.trim() == "" }) {
+    raise ValidationError("expected_rp_id must be a non-empty RP ID string")
+  }
 }

@@ -1,5 +1,6 @@
 ///|
 /// WebAuthn-specific errors.
+#derive(Debug)
 pub(all) suberror WebAuthnError {
   /// Invalid Base64URL encoding
   InvalidBase64URL(String)
@@ -33,10 +34,11 @@ pub(all) suberror WebAuthnError {
   Timeout
   /// Unknown error
   Unknown(String)
-} derive(Show)
+}
 
 ///|
 /// Authenticator flags parsed from authenticator data.
+#derive(Debug, Eq)
 pub struct AuthenticatorFlags {
   /// User Present (UP) - user interacted with authenticator
   up : Bool
@@ -52,10 +54,11 @@ pub struct AuthenticatorFlags {
   ed : Bool
   /// Raw flag byte value
   raw : Byte
-} derive(Show, Eq)
+}
 
 ///|
 /// Parsed authenticator data from attestation/assertion.
+#derive(Debug, Eq)
 pub struct ParsedAuthenticatorData {
   /// SHA-256 hash of the RP ID
   rp_id_hash : Bytes
@@ -71,7 +74,7 @@ pub struct ParsedAuthenticatorData {
   credential_public_key : Bytes?
   /// Extension data (if ED flag is set)
   extensions_data : Json?
-} derive(Show, Eq)
+}
 
 ///|
 /// Determine credential device type from backup eligibility flag.
@@ -95,6 +98,7 @@ pub fn AuthenticatorFlags::credential_backed_up(
 
 ///|
 /// Parsed client data JSON from the browser.
+#derive(Debug, Eq)
 pub struct ParsedClientDataJSON {
   /// Type of operation ("webauthn.create" or "webauthn.get")
   type_ : String
@@ -106,10 +110,11 @@ pub struct ParsedClientDataJSON {
   cross_origin : Bool?
   /// Token binding (rarely used)
   token_binding : Json?
-} derive(Show, Eq)
+}
 
 ///|
 /// Parsed attestation object from registration.
+#derive(Debug, Eq)
 pub struct ParsedAttestationObject {
   /// Attestation format
   fmt : AttestationFormat
@@ -117,19 +122,21 @@ pub struct ParsedAttestationObject {
   att_stmt : Json
   /// Raw authenticator data bytes
   auth_data : Bytes
-} derive(Show, Eq)
+}
 
 ///|
 /// Verified registration result.
+#derive(Debug, Eq)
 pub struct VerifiedRegistrationResponse {
   /// Whether verification succeeded
   verified : Bool
   /// Registration info (if verified)
   registration_info : RegistrationInfo?
-} derive(Show, Eq)
+}
 
 ///|
 /// Information extracted from a verified registration.
+#derive(Debug, Eq)
 pub struct RegistrationInfo {
   /// Raw credential ID bytes
   credential_id : Bytes
@@ -145,19 +152,21 @@ pub struct RegistrationInfo {
   aaguid : String
   /// Attestation format
   attestation_format : AttestationFormat
-} derive(Show, Eq)
+}
 
 ///|
 /// Verified authentication result.
+#derive(Debug, Eq)
 pub struct VerifiedAuthenticationResponse {
   /// Whether verification succeeded
   verified : Bool
   /// Authentication info (if verified)
   authentication_info : AuthenticationInfo?
-} derive(Show, Eq)
+}
 
 ///|
 /// Information extracted from a verified authentication.
+#derive(Debug, Eq)
 pub struct AuthenticationInfo {
   /// Credential ID used
   credential_id : Bytes
@@ -171,4 +180,4 @@ pub struct AuthenticationInfo {
   origin : String
   /// RP ID hash from authenticator data
   rp_id_hash : Bytes
-} derive(Show, Eq)
+}

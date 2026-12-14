@@ -4,6 +4,7 @@ package "f4ah6o/simple-webauthn/browser"
 import {
   "f4ah6o/simple-webauthn/types",
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
 }
 
 // Values
@@ -23,6 +24,8 @@ pub async fn get_browser_capabilities() -> BrowserCapabilities
 
 pub async fn platform_authenticator_is_available() -> Bool
 
+pub async fn send_signal(SignalRequest) -> Result[Unit, BrowserError]
+
 pub async fn start_authentication(StartAuthenticationInput) -> Result[@types.AuthenticationResponseJSON, BrowserError]
 
 pub async fn start_registration(StartRegistrationInput) -> Result[@types.RegistrationResponseJSON, BrowserError]
@@ -40,6 +43,7 @@ pub suberror BrowserError {
 }
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub(all) struct BrowserCapabilities {
   conditional_create : BrowserCapabilitySupport
   conditional_get : BrowserCapabilitySupport
@@ -50,27 +54,39 @@ pub(all) struct BrowserCapabilities {
   signal_all_accepted_credentials : BrowserCapabilitySupport
   signal_current_user_details : BrowserCapabilitySupport
   signal_unknown_credential : BrowserCapabilitySupport
-} derive(Eq, @debug.Debug)
+}
 pub fn BrowserCapabilities::unknown() -> Self
 
+#derive(Eq, @debug.Debug)
 pub(all) enum BrowserCapabilitySupport {
   Supported
   Unsupported
   Unknown
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
+pub(all) enum SignalRequest {
+  UnknownCredential(rp_id~ : String, credential_id~ : @types.Base64URLString)
+  AllAcceptedCredentials(rp_id~ : String, user_id~ : @types.Base64URLString, all_accepted_credential_ids~ : Array[@types.Base64URLString])
+  CurrentUserDetails(rp_id~ : String, user_id~ : @types.Base64URLString, name~ : String, display_name~ : String)
+}
+
+#derive(Eq, @debug.Debug)
 pub struct StartAuthenticationInput {
   options_json : @types.PublicKeyCredentialRequestOptionsJSON
   use_browser_autofill : Bool
   verify_browser_autofill_input : Bool
-} derive(Eq, Show)
-pub fn StartAuthenticationInput::new(@types.PublicKeyCredentialRequestOptionsJSON, use_browser_autofill? : Bool, verify_browser_autofill_input? : Bool) -> Self
+  override_get_options : @json.Json?
+}
+pub fn StartAuthenticationInput::new(@types.PublicKeyCredentialRequestOptionsJSON, use_browser_autofill? : Bool, verify_browser_autofill_input? : Bool, override_get_options? : @json.Json?) -> Self
 
+#derive(Eq, @debug.Debug)
 pub struct StartRegistrationInput {
   options_json : @types.PublicKeyCredentialCreationOptionsJSON
   use_auto_register : Bool
-} derive(Eq, Show)
-pub fn StartRegistrationInput::new(@types.PublicKeyCredentialCreationOptionsJSON, use_auto_register? : Bool) -> Self
+  override_create_options : @json.Json?
+}
+pub fn StartRegistrationInput::new(@types.PublicKeyCredentialCreationOptionsJSON, use_auto_register? : Bool, override_create_options? : @json.Json?) -> Self
 
 // Type aliases
 

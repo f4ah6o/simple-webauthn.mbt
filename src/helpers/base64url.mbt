@@ -18,7 +18,7 @@ pub suberror Base64URLError {
 /// Handles both padded and unpadded input.
 pub fn base64url_decode(input : String) -> Bytes raise Base64URLError {
   if input.length() == 0 {
-    return Bytes::new(0)
+    return Bytes::make(0, b'\x00')
   }
   // Add padding if necessary (WebAuthn often omits padding)
   let padded = add_padding(input)
@@ -64,7 +64,7 @@ fn remove_padding(input : String) -> String {
     return input
   }
   // Build result manually to avoid slice issues
-  let buf = StringBuilder::new()
+  let buf = StringBuilder()
   for i = 0; i < end; i = i + 1 {
     buf.write_char(input[i].to_int().unsafe_to_char())
   }

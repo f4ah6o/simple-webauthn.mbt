@@ -1,6 +1,7 @@
 ///|
 /// Options for creating a new credential (registration).
 /// Sent from server to browser.
+#derive(Debug, Eq)
 pub struct PublicKeyCredentialCreationOptionsJSON {
   /// Relying party information
   rp : RelyingParty
@@ -24,7 +25,7 @@ pub struct PublicKeyCredentialCreationOptionsJSON {
   attestation_formats : Array[AttestationFormat]?
   /// Client extensions
   extensions : Json?
-} derive(Show, Eq)
+}
 
 ///|
 /// Create a new PublicKeyCredentialCreationOptionsJSON.
@@ -58,36 +59,36 @@ pub fn PublicKeyCredentialCreationOptionsJSON::new(
 
 ///|
 pub impl ToJson for PublicKeyCredentialCreationOptionsJSON with fn to_json(self) {
-  let obj : Map[String, Json] = {}
-  obj["rp"] = self.rp.to_json()
-  obj["user"] = self.user.to_json()
-  obj["challenge"] = self.challenge.to_json()
-  obj["pubKeyCredParams"] = self.pub_key_cred_params.to_json()
+  let obj : Map[String, Json] = Map([])
+  obj["rp"] = ToJson::to_json(self.rp)
+  obj["user"] = ToJson::to_json(self.user)
+  obj["challenge"] = ToJson::to_json(self.challenge)
+  obj["pubKeyCredParams"] = ToJson::to_json(self.pub_key_cred_params)
   match self.timeout {
-    Some(t) => obj["timeout"] = t.to_json()
+    Some(t) => obj["timeout"] = ToJson::to_json(t)
     None => ()
   }
   match self.exclude_credentials {
-    Some(ec) => obj["excludeCredentials"] = ec.to_json()
+    Some(ec) => obj["excludeCredentials"] = ToJson::to_json(ec)
     None => ()
   }
   match self.authenticator_selection {
-    Some(s) => obj["authenticatorSelection"] = s.to_json()
+    Some(s) => obj["authenticatorSelection"] = ToJson::to_json(s)
     None => ()
   }
   match self.hints {
-    Some(h) => obj["hints"] = h.to_json()
+    Some(h) => obj["hints"] = ToJson::to_json(h)
     None => ()
   }
   match self.attestation {
-    Some(a) => obj["attestation"] = a.to_json()
+    Some(a) => obj["attestation"] = ToJson::to_json(a)
     None => ()
   }
   match self.attestation_formats {
     Some(af) =>
-      obj["attestationFormats"] = af
-        .map(fn(f) { f.to_string().to_json() })
-        .to_json()
+      obj["attestationFormats"] = Json::array(
+        af.map(fn(f) { ToJson::to_json(f.to_string()) }),
+      )
     None => ()
   }
   match self.extensions {
@@ -158,6 +159,7 @@ pub impl FromJson for PublicKeyCredentialCreationOptionsJSON with fn from_json(
 
 ///|
 /// Authenticator attestation response from the browser (registration).
+#derive(Debug, Eq)
 pub struct AuthenticatorAttestationResponseJSON {
   /// Base64URL-encoded client data JSON
   client_data_json : Base64URLString
@@ -171,27 +173,27 @@ pub struct AuthenticatorAttestationResponseJSON {
   public_key_algorithm : COSEAlgorithm?
   /// Base64URL-encoded public key (SPKI format, L3)
   public_key : Base64URLString?
-} derive(Show, Eq)
+}
 
 ///|
 pub impl ToJson for AuthenticatorAttestationResponseJSON with fn to_json(self) {
-  let obj : Map[String, Json] = {}
-  obj["clientDataJSON"] = self.client_data_json.to_json()
-  obj["attestationObject"] = self.attestation_object.to_json()
+  let obj : Map[String, Json] = Map([])
+  obj["clientDataJSON"] = ToJson::to_json(self.client_data_json)
+  obj["attestationObject"] = ToJson::to_json(self.attestation_object)
   match self.authenticator_data {
-    Some(ad) => obj["authenticatorData"] = ad.to_json()
+    Some(ad) => obj["authenticatorData"] = ToJson::to_json(ad)
     None => ()
   }
   match self.transports {
-    Some(t) => obj["transports"] = t.to_json()
+    Some(t) => obj["transports"] = ToJson::to_json(t)
     None => ()
   }
   match self.public_key_algorithm {
-    Some(a) => obj["publicKeyAlgorithm"] = a.to_json()
+    Some(a) => obj["publicKeyAlgorithm"] = ToJson::to_json(a)
     None => ()
   }
   match self.public_key {
-    Some(pk) => obj["publicKey"] = pk.to_json()
+    Some(pk) => obj["publicKey"] = ToJson::to_json(pk)
     None => ()
   }
   Json::object(obj)
@@ -246,6 +248,7 @@ pub impl FromJson for AuthenticatorAttestationResponseJSON with fn from_json(
 
 ///|
 /// Registration response from the browser.
+#derive(Debug, Eq)
 pub struct RegistrationResponseJSON {
   /// Base64URL-encoded credential ID
   id : Base64URLString
@@ -259,20 +262,20 @@ pub struct RegistrationResponseJSON {
   client_extension_results : Json
   /// Credential type (always "public-key")
   type_ : PublicKeyCredentialType
-} derive(Show, Eq)
+}
 
 ///|
 pub impl ToJson for RegistrationResponseJSON with fn to_json(self) {
-  let obj : Map[String, Json] = {}
-  obj["id"] = self.id.to_json()
-  obj["rawId"] = self.raw_id.to_json()
-  obj["response"] = self.response.to_json()
+  let obj : Map[String, Json] = Map([])
+  obj["id"] = ToJson::to_json(self.id)
+  obj["rawId"] = ToJson::to_json(self.raw_id)
+  obj["response"] = ToJson::to_json(self.response)
   match self.authenticator_attachment {
-    Some(a) => obj["authenticatorAttachment"] = a.to_json()
+    Some(a) => obj["authenticatorAttachment"] = ToJson::to_json(a)
     None => ()
   }
   obj["clientExtensionResults"] = self.client_extension_results
-  obj["type"] = self.type_.to_json()
+  obj["type"] = ToJson::to_json(self.type_)
   Json::object(obj)
 }
 

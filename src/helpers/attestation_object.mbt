@@ -31,6 +31,7 @@ pub suberror AttestationObjectError {
 /// This is intentional: most real-world deployments use `None` or `Packed`.
 /// Full attestation verification (TPM, Android, etc.) requires platform-specific
 /// certificate chains that are rarely needed in practice.
+#derive(Debug, Eq)
 pub enum AttestationFormat {
   /// No attestation
   None
@@ -48,7 +49,7 @@ pub enum AttestationFormat {
   Apple
   /// Unknown/unsupported format
   Unknown(String)
-} derive(Show, Eq)
+}
 
 ///|
 /// Convert string to AttestationFormat.
@@ -82,6 +83,7 @@ pub fn AttestationFormat::to_string(self : AttestationFormat) -> String {
 
 ///|
 /// Parsed attestation object.
+#derive(Debug, Eq)
 pub struct AttestationObject {
   /// Attestation statement format
   fmt : AttestationFormat
@@ -102,7 +104,7 @@ pub struct AttestationObject {
   auth_data_raw : Bytes
   /// Parsed authenticator data
   auth_data : AuthenticatorData
-} derive(Show, Eq)
+}
 
 ///|
 /// Parse attestation object from base64url-encoded string.

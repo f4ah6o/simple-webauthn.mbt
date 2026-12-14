@@ -27,6 +27,7 @@ pub suberror AuthenticatorDataError {
 /// Bit 4: Backup State (BS)
 /// Bit 6: Attested Credential Data present (AT)
 /// Bit 7: Extension Data present (ED)
+#derive(Debug, Eq)
 pub struct AuthFlags {
   /// User was present during authentication
   user_present : Bool
@@ -42,7 +43,7 @@ pub struct AuthFlags {
   extension_data : Bool
   /// Raw flags byte
   raw : Byte
-} derive(Show, Eq)
+}
 
 ///|
 /// Parse flags byte into AuthFlags struct.
@@ -61,6 +62,7 @@ pub fn parse_auth_flags(flags : Byte) -> AuthFlags {
 
 ///|
 /// Attested credential data (present during registration).
+#derive(Debug, Eq)
 pub struct AttestedCredentialData {
   /// Authenticator Attestation GUID
   aaguid : Bytes
@@ -70,10 +72,11 @@ pub struct AttestedCredentialData {
   credential_public_key : Bytes
   /// Length of the attested credential data section
   length : Int32
-} derive(Show, Eq)
+}
 
 ///|
 /// Parsed authenticator data.
+#derive(Debug, Eq)
 pub struct AuthenticatorData {
   /// SHA-256 hash of the relying party ID
   rp_id_hash : Bytes
@@ -87,7 +90,7 @@ pub struct AuthenticatorData {
   extensions : Bytes?
   /// Total length of parsed data
   length : Int32
-} derive(Show, Eq)
+}
 
 ///|
 /// Minimum length of authenticator data (rpIdHash + flags + signCount).

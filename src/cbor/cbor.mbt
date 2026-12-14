@@ -22,6 +22,7 @@ pub suberror CborError {
 
 ///|
 /// CBOR value representation supporting nested structures
+#derive(Debug, Eq)
 pub enum CborValue {
   VUInt(UInt64)
   VInt(Int64)
@@ -34,7 +35,7 @@ pub enum CborValue {
   VNull
   VUndefined
   VDouble(Double)
-} derive(Debug, Eq)
+}
 
 ///|
 pub extend CborValue with Eq::{equal, not_equal}
@@ -353,7 +354,7 @@ fn utf8_to_string_optimized(
   start : Int32,
   len : Int32,
 ) -> String {
-  let buf = StringBuilder(size_hint=len)
+  let buf = StringBuilder(capacity=len)
   let end = start + len
   let mut i = start
   // Main loop

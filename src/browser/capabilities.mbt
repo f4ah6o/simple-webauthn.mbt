@@ -1,13 +1,15 @@
 ///|
 /// A tri-state result describing whether a WebAuthn capability is available.
+#derive(Debug, Eq)
 pub(all) enum BrowserCapabilitySupport {
   Supported
   Unsupported
   Unknown
-} derive(Debug, Eq)
+}
 
 ///|
 /// WebAuthn features reported by the browser capability API.
+#derive(Debug, Eq)
 pub(all) struct BrowserCapabilities {
   conditional_create : BrowserCapabilitySupport
   conditional_get : BrowserCapabilitySupport
@@ -18,7 +20,7 @@ pub(all) struct BrowserCapabilities {
   signal_all_accepted_credentials : BrowserCapabilitySupport
   signal_current_user_details : BrowserCapabilitySupport
   signal_unknown_credential : BrowserCapabilitySupport
-} derive(Debug, Eq)
+}
 
 ///|
 /// Create a capability set where every value is unknown.

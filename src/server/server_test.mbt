@@ -40,7 +40,7 @@ fn make_auth_data(
   credential_id : Bytes?,
   public_key_cbor : Bytes?,
 ) -> Bytes {
-  let buf = @buffer.new()
+  let buf = Buffer()
   // rpIdHash: SHA-256 of rpId
   let rp_id_hash = @crypto.sha256_string(rp_id)
   for i in 0..<32 {
@@ -94,7 +94,7 @@ fn make_es256_public_key() -> Bytes {
   // COSE_Key for ES256 (P-256):
   // {1: 2, 3: -7, -1: 1, -2: x_coord(32), -3: y_coord(32)}
   // Using dummy coordinates (all zeros - not a valid point but works for parsing)
-  let buf = @buffer.new()
+  let buf = Buffer()
   // Map with 5 items
   buf.write_byte(b'\xa5')
   // 1: 2 (kty: EC2)
@@ -482,7 +482,7 @@ test "verify_registration_success_fmt_none" {
   assert_eq(result.backup_eligible, false)
   assert_eq(result.backup_state, false)
   // attestation_format is None variant
-  inspect(result.attestation_format, content="None")
+  debug_inspect(result.attestation_format, content="None")
   assert_eq(result.attestation_verified, true) // fmt=none with empty statement is valid
 }
 
@@ -529,12 +529,7 @@ test "generate_registration_options_basic" {
   let options = @server.generate_registration_options(input)
   // Check RP
   inspect(options.rp.name, content="ACME Corp")
-  inspect(
-    options.rp.id,
-    content=(
-      #|Some(example.com)
-    ),
-  )
+  assert_eq(options.rp.id, Some("example.com"))
   // Check user
   inspect(options.user.name, content="johndoe")
   inspect(options.user.display_name, content="johndoe") // defaults to user_name
@@ -542,15 +537,16 @@ test "generate_registration_options_basic" {
   assert_true(options.challenge.value.length() >= 42)
   // Check user id is generated
   assert_true(options.user.id.length() >= 42)
-  // Check default algorithms (EdDSA, ES256, RS256)
-  assert_eq(options.pub_key_cred_params.length(), 3)
-  assert_eq(options.pub_key_cred_params[0].alg.to_int(), -8) // EdDSA
-  assert_eq(options.pub_key_cred_params[1].alg.to_int(), -7) // ES256
-  assert_eq(options.pub_key_cred_params[2].alg.to_int(), -257) // RS256
+  // Check default algorithms (SimpleWebAuthn v14.2.0: ES384, EdDSA, ES256, RS256)
+  assert_eq(options.pub_key_cred_params.length(), 4)
+  assert_eq(options.pub_key_cred_params[0].alg.to_int(), -35) // ES384
+  assert_eq(options.pub_key_cred_params[1].alg.to_int(), -8) // EdDSA
+  assert_eq(options.pub_key_cred_params[2].alg.to_int(), -7) // ES256
+  assert_eq(options.pub_key_cred_params[3].alg.to_int(), -257) // RS256
   // Check default timeout
-  inspect(options.timeout, content="Some(60000)")
+  assert_eq(options.timeout, Some(60000))
   // Check default attestation
-  inspect(options.attestation, content="Some(None)")
+  debug_inspect(options.attestation, content="Some(None)")
 }
 
 ///|
@@ -603,7 +599,7 @@ test "generate_registration_options_custom_timeout" {
     timeout=Some(120000),
   )
   let options = @server.generate_registration_options(input)
-  inspect(options.timeout, content="Some(120000)")
+  assert_eq(options.timeout, Some(120000))
 }
 
 ///|
@@ -616,7 +612,7 @@ test "generate_registration_options_direct_attestation" {
     attestation=Some(@types.AttestationConveyance::Direct),
   )
   let options = @server.generate_registration_options(input)
-  inspect(options.attestation, content="Some(Direct)")
+  debug_inspect(options.attestation, content="Some(Direct)")
 }
 
 ///|
@@ -633,48 +629,23 @@ test "generate_registration_options_json_output" {
     timeout=Some(60000),
   )
   let options = @server.generate_registration_options(input)
-  let json = options.to_json()
+  let json = ToJson::to_json(options)
   // Verify JSON structure
   guard json is Json::Object(obj) else { panic() }
   // Check rp
   guard obj["rp"] is Json::Object(rp) else { panic() }
-  inspect(
-    rp["name"],
-    content=(
-      #|String(ACME Corp)
-    ),
-  )
-  inspect(
-    rp["id"],
-    content=(
-      #|String(example.com)
-    ),
-  )
+  assert_eq(rp["name"], Json::string("ACME Corp"))
+  assert_eq(rp["id"], Json::string("example.com"))
   // Check user
   guard obj["user"] is Json::Object(user) else { panic() }
-  inspect(
-    user["name"],
-    content=(
-      #|String(johndoe)
-    ),
-  )
-  inspect(
-    user["displayName"],
-    content=(
-      #|String(John Doe)
-    ),
-  )
+  assert_eq(user["name"], Json::string("johndoe"))
+  assert_eq(user["displayName"], Json::string("John Doe"))
   // Check pubKeyCredParams
   guard obj["pubKeyCredParams"] is Json::Array(params) else { panic() }
   assert_eq(params.length(), 1)
   guard params[0] is Json::Object(param) else { panic() }
-  inspect(
-    param["type"],
-    content=(
-      #|String(public-key)
-    ),
-  )
-  inspect(param["alg"], content="Number(-7)")
+  assert_eq(param["type"], Json::string("public-key"))
+  assert_eq(param["alg"], Json::number(-7.0))
 }
 
 // ============================================================================
@@ -689,13 +660,13 @@ test "generate_authentication_options_basic" {
   // Check challenge is generated (32 bytes = 43 base64url chars without padding)
   assert_true(options.challenge.value.length() >= 42)
   // Check default timeout
-  inspect(options.timeout, content="Some(60000)")
+  assert_eq(options.timeout, Some(60000))
   // Check default user verification
-  inspect(options.user_verification, content="Some(Preferred)")
+  debug_inspect(options.user_verification, content="Some(Preferred)")
   // Check rpId is None (allows discoverable credentials from any RP)
-  inspect(options.rp_id, content="None")
+  assert_eq(options.rp_id, None)
   // Check allow_credentials is None (discoverable credential flow)
-  inspect(options.allow_credentials, content="None")
+  debug_inspect(options.allow_credentials, content="None")
 }
 
 ///|
@@ -705,12 +676,7 @@ test "generate_authentication_options_with_rp_id" {
     rp_id=Some("example.com"),
   )
   let options = @server.generate_authentication_options(input)
-  inspect(
-    options.rp_id,
-    content=(
-      #|Some(example.com)
-    ),
-  )
+  assert_eq(options.rp_id, Some("example.com"))
 }
 
 ///|
@@ -732,7 +698,7 @@ test "generate_authentication_options_custom_timeout" {
     timeout=Some(120000),
   )
   let options = @server.generate_authentication_options(input)
-  inspect(options.timeout, content="Some(120000)")
+  assert_eq(options.timeout, Some(120000))
 }
 
 ///|
@@ -742,7 +708,7 @@ test "generate_authentication_options_uv_required" {
     user_verification=Some(@types.UserVerification::Required),
   )
   let options = @server.generate_authentication_options(input)
-  inspect(options.user_verification, content="Some(Required)")
+  debug_inspect(options.user_verification, content="Some(Required)")
 }
 
 ///|
@@ -775,25 +741,15 @@ test "generate_authentication_options_json_output" {
     user_verification=Some(@types.UserVerification::Required),
   )
   let options = @server.generate_authentication_options(input)
-  let json = options.to_json()
+  let json = ToJson::to_json(options)
   // Verify JSON structure
   guard json is Json::Object(obj) else { panic() }
   // Check rpId
-  inspect(
-    obj["rpId"],
-    content=(
-      #|String(example.com)
-    ),
-  )
+  assert_eq(obj["rpId"], Json::string("example.com"))
   // Check timeout
-  inspect(obj["timeout"], content="Number(60000)")
+  assert_eq(obj["timeout"], Json::number(60000.0))
   // Check userVerification
-  inspect(
-    obj["userVerification"],
-    content=(
-      #|String(required)
-    ),
-  )
+  assert_eq(obj["userVerification"], Json::string("required"))
   // Check challenge is base64url encoded
   guard obj["challenge"] is Json::String(_) else { panic() }
 }
@@ -820,7 +776,7 @@ fn make_auth_data_assertion(
   flags : Byte,
   sign_count : UInt32,
 ) -> Bytes {
-  let buf = @buffer.new()
+  let buf = Buffer()
   // rpIdHash: SHA-256 of rpId
   let rp_id_hash = @crypto.sha256_string(rp_id)
   for i in 0..<32 {
@@ -1308,7 +1264,7 @@ test "settings_service_set_get_clear" {
 async test "metadata_service_local_statement_strict" {
   let statement = @server.MetadataStatement::new(
     "00112233-4455-6677-8899-aabbccddeeff",
-    Json::object({ "description": "local-test".to_json() }),
+    Json::object({ "description": ToJson::to_json("local-test") }),
   )
   let init_result = @server.metadata_service_initialize(
     options=Some(

@@ -1,13 +1,14 @@
 ///|
 /// Base64URL-encoded string type for documentation clarity.
+#derive(Debug, Eq)
 pub struct Base64URLString {
   value : String
-} derive(Show, Eq)
+}
 
 ///|
 /// Serialize as a plain JSON string (not as an object with "value" field).
 pub impl ToJson for Base64URLString with fn to_json(self) {
-  self.value.to_json()
+  ToJson::to_json(self.value)
 }
 
 ///|
@@ -29,6 +30,7 @@ pub fn Base64URLString::to_string(self : Base64URLString) -> String {
 
 ///|
 /// Authenticator transport methods.
+#derive(Debug, Eq)
 pub(all) enum AuthenticatorTransport {
   Ble // Bluetooth Low Energy
   Cable // Cloud-Assisted BLE (deprecated)
@@ -37,7 +39,8 @@ pub(all) enum AuthenticatorTransport {
   Nfc // Near Field Communication
   SmartCard // Smart card
   Usb // USB connection
-} derive(Show, Eq)
+  Other(String) // Free-form/future WebAuthn transport string
+}
 
 ///|
 pub fn AuthenticatorTransport::to_string(
@@ -51,6 +54,7 @@ pub fn AuthenticatorTransport::to_string(
     Nfc => "nfc"
     SmartCard => "smart-card"
     Usb => "usb"
+    Other(value) => value
   }
 }
 
@@ -66,13 +70,13 @@ pub fn AuthenticatorTransport::from_string(
     "nfc" => Some(Nfc)
     "smart-card" => Some(SmartCard)
     "usb" => Some(Usb)
-    _ => None
+    other => if other == "" { None } else { Some(Other(other)) }
   }
 }
 
 ///|
 pub impl ToJson for AuthenticatorTransport with fn to_json(self) {
-  self.to_string().to_json()
+  ToJson::to_json(self.to_string())
 }
 
 ///|
@@ -86,10 +90,11 @@ pub impl FromJson for AuthenticatorTransport with fn from_json(json, path) {
 
 ///|
 /// Credential device type based on backup eligibility.
+#derive(Debug, Eq)
 pub(all) enum CredentialDeviceType {
   SingleDevice
   MultiDevice
-} derive(Show, Eq)
+}
 
 ///|
 pub fn CredentialDeviceType::to_string(self : CredentialDeviceType) -> String {
@@ -101,16 +106,17 @@ pub fn CredentialDeviceType::to_string(self : CredentialDeviceType) -> String {
 
 ///|
 pub impl ToJson for CredentialDeviceType with fn to_json(self) {
-  self.to_string().to_json()
+  ToJson::to_json(self.to_string())
 }
 
 ///|
 /// User verification requirement.
+#derive(Debug, Eq)
 pub(all) enum UserVerification {
   Required
   Preferred
   Discouraged
-} derive(Show, Eq)
+}
 
 ///|
 pub fn UserVerification::to_string(self : UserVerification) -> String {
@@ -133,7 +139,7 @@ pub fn UserVerification::from_string(s : String) -> UserVerification? {
 
 ///|
 pub impl ToJson for UserVerification with fn to_json(self) {
-  self.to_string().to_json()
+  ToJson::to_json(self.to_string())
 }
 
 ///|
@@ -147,12 +153,13 @@ pub impl FromJson for UserVerification with fn from_json(json, path) {
 
 ///|
 /// Attestation conveyance preference.
+#derive(Debug, Eq)
 pub(all) enum AttestationConveyance {
   None
   Indirect
   Direct
   Enterprise
-} derive(Show, Eq)
+}
 
 ///|
 pub fn AttestationConveyance::to_string(self : AttestationConveyance) -> String {
@@ -177,7 +184,7 @@ pub fn AttestationConveyance::from_string(s : String) -> AttestationConveyance? 
 
 ///|
 pub impl ToJson for AttestationConveyance with fn to_json(self) {
-  self.to_string().to_json()
+  ToJson::to_json(self.to_string())
 }
 
 ///|
@@ -192,6 +199,7 @@ pub impl FromJson for AttestationConveyance with fn from_json(json, path) {
 
 ///|
 /// Attestation format identifiers.
+#derive(Debug, Eq)
 pub(all) enum AttestationFormat {
   None
   Packed
@@ -200,7 +208,7 @@ pub(all) enum AttestationFormat {
   AndroidSafetynet
   Tpm
   Apple
-} derive(Show, Eq)
+}
 
 ///|
 pub fn AttestationFormat::to_string(self : AttestationFormat) -> String {
@@ -231,15 +239,16 @@ pub fn AttestationFormat::from_string(s : String) -> AttestationFormat? {
 
 ///|
 pub impl ToJson for AttestationFormat with fn to_json(self) {
-  self.to_string().to_json()
+  ToJson::to_json(self.to_string())
 }
 
 ///|
 /// Authenticator attachment modality.
+#derive(Debug, Eq)
 pub(all) enum AuthenticatorAttachment {
   Platform
   CrossPlatform
-} derive(Show, Eq)
+}
 
 ///|
 pub fn AuthenticatorAttachment::to_string(
@@ -264,7 +273,7 @@ pub fn AuthenticatorAttachment::from_string(
 
 ///|
 pub impl ToJson for AuthenticatorAttachment with fn to_json(self) {
-  self.to_string().to_json()
+  ToJson::to_json(self.to_string())
 }
 
 ///|
@@ -278,11 +287,12 @@ pub impl FromJson for AuthenticatorAttachment with fn from_json(json, path) {
 
 ///|
 /// Resident key requirement.
+#derive(Debug, Eq)
 pub(all) enum ResidentKey {
   Discouraged
   Preferred
   Required
-} derive(Show, Eq)
+}
 
 ///|
 pub fn ResidentKey::to_string(self : ResidentKey) -> String {
@@ -305,7 +315,7 @@ pub fn ResidentKey::from_string(s : String) -> ResidentKey? {
 
 ///|
 pub impl ToJson for ResidentKey with fn to_json(self) {
-  self.to_string().to_json()
+  ToJson::to_json(self.to_string())
 }
 
 ///|
@@ -319,9 +329,10 @@ pub impl FromJson for ResidentKey with fn from_json(json, path) {
 
 ///|
 /// Public key credential type.
+#derive(Debug, Eq)
 pub(all) enum PublicKeyCredentialType {
   PublicKey
-} derive(Show, Eq)
+}
 
 ///|
 pub fn PublicKeyCredentialType::to_string(
@@ -344,7 +355,7 @@ pub fn PublicKeyCredentialType::from_string(
 
 ///|
 pub impl ToJson for PublicKeyCredentialType with fn to_json(self) {
-  self.to_string().to_json()
+  ToJson::to_json(self.to_string())
 }
 
 ///|
@@ -358,11 +369,12 @@ pub impl FromJson for PublicKeyCredentialType with fn from_json(json, path) {
 
 ///|
 /// Hint for browsers to optimize credential selection UI.
+#derive(Debug, Eq)
 pub(all) enum PublicKeyCredentialHint {
   Hybrid
   SecurityKey
   ClientDevice
-} derive(Show, Eq)
+}
 
 ///|
 pub fn PublicKeyCredentialHint::to_string(
@@ -389,7 +401,7 @@ pub fn PublicKeyCredentialHint::from_string(
 
 ///|
 pub impl ToJson for PublicKeyCredentialHint with fn to_json(self) {
-  self.to_string().to_json()
+  ToJson::to_json(self.to_string())
 }
 
 ///|

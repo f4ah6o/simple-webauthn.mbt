@@ -163,25 +163,27 @@ fn json_object_get_string(obj : Map[String, Json], key : String) -> String {
 ///|
 test "base64url_helpers_roundtrip" {
   let original = b"hello-browser-api"
-  let encoded = buffer_to_base64url_string(original)
-  let decoded = base64url_string_to_buffer(encoded) catch { _ => panic() }
+  let encoded = @browser.buffer_to_base64url_string(original)
+  let decoded = @browser.base64url_string_to_buffer(encoded) catch {
+    _ => panic()
+  }
   assert_eq(decoded, original)
 }
 
 ///|
 test "browser_supports_webauthn_detects_runtime" {
   ffi_test_reset_environment()
-  assert_eq(browser_supports_webauthn(), false)
+  assert_eq(@browser.browser_supports_webauthn(), false)
 
   ffi_test_install_support(false, false)
-  assert_eq(browser_supports_webauthn(), true)
+  assert_eq(@browser.browser_supports_webauthn(), true)
 }
 
 ///|
 async test "platform_authenticator_is_available_reads_api" {
   ffi_test_reset_environment()
   ffi_test_install_support(false, true)
-  let available = platform_authenticator_is_available()
+  let available = @browser.platform_authenticator_is_available()
   assert_eq(available, true)
 }
 
@@ -189,8 +191,8 @@ async test "platform_authenticator_is_available_reads_api" {
 async test "start_registration_returns_not_supported" {
   ffi_test_reset_environment()
 
-  let input = StartRegistrationInput::new(make_registration_options())
-  let result = start_registration(input)
+  let input = @browser.StartRegistrationInput::new(make_registration_options())
+  let result = @browser.start_registration(input)
 
   match result {
     Err(NotSupported(_)) => ()
@@ -203,11 +205,11 @@ async test "start_authentication_autofill_not_supported" {
   ffi_test_reset_environment()
   ffi_test_install_support(false, true)
 
-  let input = StartAuthenticationInput::new(
+  let input = @browser.StartAuthenticationInput::new(
     make_authentication_options(),
     use_browser_autofill=true,
   )
-  let result = start_authentication(input)
+  let result = @browser.start_authentication(input)
 
   match result {
     Err(AutofillNotSupported(_)) => ()
@@ -221,12 +223,12 @@ async test "start_authentication_missing_autofill_input" {
   ffi_test_install_support(true, true)
   ffi_test_set_document_inputs(0)
 
-  let input = StartAuthenticationInput::new(
+  let input = @browser.StartAuthenticationInput::new(
     make_authentication_options(),
     use_browser_autofill=true,
     verify_browser_autofill_input=true,
   )
-  let result = start_authentication(input)
+  let result = @browser.start_authentication(input)
 
   match result {
     Err(MissingAutofillInput(_)) => ()
@@ -240,24 +242,24 @@ async test "start_registration_maps_response" {
   ffi_test_install_support(false, true)
   ffi_test_install_registration_mock()
 
-  let input = StartRegistrationInput::new(make_registration_options())
-  let result = start_registration(input)
+  let input = @browser.StartRegistrationInput::new(make_registration_options())
+  let result = @browser.start_registration(input)
 
   guard result is Ok(response) else { panic() }
-  let response_json = response.to_json()
+  let response_json = ToJson::to_json(response)
   guard response_json is Json::Object(obj) else { panic() }
 
   assert_eq(json_object_get_string(obj, "id"), "test-registration-id")
   assert_eq(
     json_object_get_string(obj, "rawId"),
-    buffer_to_base64url_string(b"raw-registration-id"),
+    @browser.buffer_to_base64url_string(b"raw-registration-id"),
   )
   assert_eq(json_object_get_string(obj, "type"), "public-key")
 
   guard obj.get("response") is Some(Json::Object(response_obj)) else { panic() }
   assert_eq(
     json_object_get_string(response_obj, "attestationObject"),
-    buffer_to_base64url_string(b"attestation-object"),
+    @browser.buffer_to_base64url_string(b"attestation-object"),
   )
 }
 
@@ -267,27 +269,29 @@ async test "start_authentication_maps_response" {
   ffi_test_install_support(false, true)
   ffi_test_install_authentication_mock()
 
-  let input = StartAuthenticationInput::new(make_authentication_options())
-  let result = start_authentication(input)
+  let input = @browser.StartAuthenticationInput::new(
+    make_authentication_options(),
+  )
+  let result = @browser.start_authentication(input)
 
   guard result is Ok(response) else { panic() }
-  let response_json = response.to_json()
+  let response_json = ToJson::to_json(response)
   guard response_json is Json::Object(obj) else { panic() }
 
   assert_eq(json_object_get_string(obj, "id"), "test-authentication-id")
   assert_eq(
     json_object_get_string(obj, "rawId"),
-    buffer_to_base64url_string(b"raw-authentication-id"),
+    @browser.buffer_to_base64url_string(b"raw-authentication-id"),
   )
 
   guard obj.get("response") is Some(Json::Object(response_obj)) else { panic() }
   assert_eq(
     json_object_get_string(response_obj, "signature"),
-    buffer_to_base64url_string(b"signature-bytes"),
+    @browser.buffer_to_base64url_string(b"signature-bytes"),
   )
   assert_eq(
     json_object_get_string(response_obj, "userHandle"),
-    buffer_to_base64url_string(b"user-handle"),
+    @browser.buffer_to_base64url_string(b"user-handle"),
   )
 }
 
@@ -296,7 +300,7 @@ test "cancel_ceremony_aborts_active_controller" {
   ffi_test_reset_environment()
   ffi_test_install_abort_stub()
 
-  cancel_ceremony()
+  @browser.cancel_ceremony()
 
   assert_eq(ffi_test_abort_called(), true)
 }

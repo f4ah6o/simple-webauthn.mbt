@@ -1,26 +1,40 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "f4ah6o/simple-webauthn/crypto"
 
+import {
+  "moonbitlang/core/debug",
+}
+
 // Values
 pub fn create_signed_data(Bytes, Bytes) -> Bytes
 
-pub fn es256_algorithm() -> Int
+pub fn es256_algorithm() -> Int32
 
 pub fn hash_client_data_json(Bytes) -> Bytes
 
 pub fn hash_rp_id(String) -> Bytes
 
-pub fn is_es256(Int) -> Bool
+pub fn is_es256(Int32) -> Bool
+
+pub fn normalize_ecdsa_signature(Bytes, Int32) -> Bytes raise ECDSAError
 
 pub fn normalize_signature(Bytes) -> Bytes raise ECDSAError
 
 pub fn parse_cose_ec2_key(Bytes) -> EC2PublicKey raise ECDSAError
+
+pub fn parse_cose_public_key(Bytes) -> COSEPublicKey raise ECDSAError
+
+pub fn random_bytes(Int32) -> Bytes
 
 pub fn sha256(Bytes) -> Bytes
 
 pub fn sha256_string(String) -> Bytes
 
 pub fn to_uncompressed_public_key(EC2PublicKey) -> Bytes
+
+pub async fn verify_cose_signature_async(COSEPublicKey, Bytes, Bytes) -> Bool
+
+pub fn verify_cose_signature_sync(COSEPublicKey, Bytes, Bytes) -> Bool
 
 pub async fn verify_es256_async(EC2PublicKey, Bytes, Bytes) -> Bool
 
@@ -33,16 +47,41 @@ pub suberror ECDSAError {
   InvalidPublicKey(String)
   InvalidSignature(String)
   VerificationFailed(String)
-  UnsupportedAlgorithm(Int)
+  UnsupportedAlgorithm(Int32)
 }
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum COSEPublicKey {
+  EC2(EC2PublicKey)
+  OKP(OKPPublicKey)
+  RSA(RSAPublicKey)
+}
+pub fn COSEPublicKey::algorithm(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
 pub struct EC2PublicKey {
   x : Bytes
   y : Bytes
-  alg : Int
-} derive(Eq, Show)
-pub fn EC2PublicKey::new(Bytes, Bytes, Int) -> Self
+  alg : Int32
+}
+pub fn EC2PublicKey::new(Bytes, Bytes, Int32) -> Self
+
+#derive(Eq, @debug.Debug)
+pub struct OKPPublicKey {
+  x : Bytes
+  alg : Int32
+  crv : Int32
+}
+pub fn OKPPublicKey::new(Bytes, Int32, Int32) -> Self
+
+#derive(Eq, @debug.Debug)
+pub struct RSAPublicKey {
+  n : Bytes
+  e : Bytes
+  alg : Int32
+}
+pub fn RSAPublicKey::new(Bytes, Bytes, Int32) -> Self
 
 // Type aliases
 

@@ -5,6 +5,7 @@ import {
   "f4ah6o/simple-webauthn/helpers",
   "f4ah6o/simple-webauthn/types",
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
 }
 
 // Values
@@ -84,24 +85,27 @@ pub suberror RegistrationVerifyError {
 }
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub struct AuthenticatorCredential {
   credential_id : Bytes
   public_key : Bytes
-  sign_count : UInt
-} derive(Eq, Show)
-pub fn AuthenticatorCredential::new(Bytes, Bytes, UInt) -> Self
+  sign_count : UInt32
+}
+pub fn AuthenticatorCredential::new(Bytes, Bytes, UInt32) -> Self
 
+#derive(@debug.Debug)
 pub struct GenerateAuthenticationOptionsInput {
   rp_id : String?
   challenge : Bytes?
-  timeout : Int?
+  timeout : Int32?
   allow_credentials : Array[@types.PublicKeyCredentialDescriptor]?
   user_verification : @types.UserVerification?
   hints : Array[@types.PublicKeyCredentialHint]?
-  extensions : Json?
-} derive(Show)
-pub fn GenerateAuthenticationOptionsInput::new(rp_id? : String?, challenge? : Bytes?, timeout? : Int?, allow_credentials? : Array[@types.PublicKeyCredentialDescriptor]?, user_verification? : @types.UserVerification?, hints? : Array[@types.PublicKeyCredentialHint]?, extensions? : Json?) -> Self
+  extensions : @json.Json?
+}
+pub fn GenerateAuthenticationOptionsInput::new(rp_id? : String?, challenge? : Bytes?, timeout? : Int32?, allow_credentials? : Array[@types.PublicKeyCredentialDescriptor]?, user_verification? : @types.UserVerification?, hints? : Array[@types.PublicKeyCredentialHint]?, extensions? : @json.Json?) -> Self
 
+#derive(@debug.Debug)
 pub struct GenerateRegistrationOptionsInput {
   rp_name : String
   rp_id : String
@@ -112,41 +116,46 @@ pub struct GenerateRegistrationOptionsInput {
   attestation : @types.AttestationConveyance?
   exclude_credentials : Array[@types.PublicKeyCredentialDescriptor]?
   authenticator_selection : @types.AuthenticatorSelectionCriteria?
-  supported_algorithm_ids : Array[Int]?
-  timeout : Int?
+  supported_algorithm_ids : Array[Int32]?
+  timeout : Int32?
   hints : Array[@types.PublicKeyCredentialHint]?
   preferred_authenticator_type : PreferredAuthenticatorType?
-  extensions : Json?
-} derive(Show)
-pub fn GenerateRegistrationOptionsInput::new(String, String, String, user_id? : Bytes?, user_display_name? : String?, challenge? : Bytes?, attestation? : @types.AttestationConveyance?, exclude_credentials? : Array[@types.PublicKeyCredentialDescriptor]?, authenticator_selection? : @types.AuthenticatorSelectionCriteria?, supported_algorithm_ids? : Array[Int]?, timeout? : Int?, hints? : Array[@types.PublicKeyCredentialHint]?, preferred_authenticator_type? : PreferredAuthenticatorType?, extensions? : Json?) -> Self
+  extensions : @json.Json?
+}
+pub fn GenerateRegistrationOptionsInput::new(String, String, String, user_id? : Bytes?, user_display_name? : String?, challenge? : Bytes?, attestation? : @types.AttestationConveyance?, exclude_credentials? : Array[@types.PublicKeyCredentialDescriptor]?, authenticator_selection? : @types.AuthenticatorSelectionCriteria?, supported_algorithm_ids? : Array[Int32]?, timeout? : Int32?, hints? : Array[@types.PublicKeyCredentialHint]?, preferred_authenticator_type? : PreferredAuthenticatorType?, extensions? : @json.Json?) -> Self
 
+#derive(Eq, @debug.Debug)
 pub struct MetadataBlobEntry {
   aaguid : String
   metadata_statement : MetadataStatement
   status_reports : Array[StatusReport]
   time_of_last_status_change : String?
-} derive(Eq, Show)
+}
 
+#derive(Eq, @debug.Debug)
 pub struct MetadataServiceInitializeOptions {
   mds_servers : Array[String]?
   statements : Array[MetadataStatement]?
   verification_mode : VerificationMode?
-} derive(Eq, Show)
+}
 pub fn MetadataServiceInitializeOptions::new(mds_servers? : Array[String]?, statements? : Array[MetadataStatement]?, verification_mode? : VerificationMode?) -> Self
 
+#derive(Eq, @debug.Debug)
 pub struct MetadataStatement {
   aaguid : String
-  raw : Json
-} derive(Eq, Show, @debug.Debug)
-pub fn MetadataStatement::new(String, Json) -> Self
+  raw : @json.Json
+}
+pub fn MetadataStatement::new(String, @json.Json) -> Self
 pub fn MetadataStatement::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub enum PreferredAuthenticatorType {
   SecurityKey
   LocalDevice
   RemoteDevice
-} derive(Eq, Show)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) enum RootCertIdentifier {
   NoneAttestation
   Packed
@@ -156,46 +165,52 @@ pub(all) enum RootCertIdentifier {
   AndroidSafetyNet
   Apple
   Mds
-} derive(Eq, Show)
+}
 pub fn RootCertIdentifier::to_string(Self) -> String
 
+#derive(Eq, @debug.Debug)
 pub enum SignCountPolicy {
   Strict
   AllowZero
   Permissive
-} derive(Eq, Show)
+}
 
+#derive(Eq, @debug.Debug)
 pub struct StatusReport {
   status : String
   effective_date : String?
   certificate : String?
-} derive(Eq, Show)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) enum VerificationMode {
   Permissive
   Strict
-} derive(Eq, Show)
+}
 
+#derive(Eq, @debug.Debug)
 pub struct VerifiedAuthentication {
   credential_id : Bytes
-  new_sign_count : UInt
+  new_sign_count : UInt32
   user_verified : Bool
   backup_eligible : Bool
   backup_state : Bool
-} derive(Eq, Show)
+}
 
+#derive(Eq, @debug.Debug)
 pub struct VerifiedRegistration {
   credential_id : Bytes
   credential_public_key : Bytes
-  credential_algorithm : Int
-  sign_count : UInt
+  credential_algorithm : Int32
+  sign_count : UInt32
   backup_eligible : Bool
   backup_state : Bool
   aaguid : Bytes
   attestation_format : @helpers.AttestationFormat
   attestation_verified : Bool
-} derive(Eq, Show)
+}
 
+#derive(Eq, @debug.Debug)
 pub struct VerifyAuthenticationOptions {
   expected_challenge : Bytes
   expected_origins : Array[String]
@@ -207,7 +222,7 @@ pub struct VerifyAuthenticationOptions {
   advanced_fido_user_verification : @types.UserVerification?
   credential : AuthenticatorCredential
   sign_count_policy : SignCountPolicy
-} derive(Eq, Show)
+}
 pub fn VerifyAuthenticationOptions::new(Bytes, String, String, AuthenticatorCredential) -> Self
 pub fn VerifyAuthenticationOptions::require_user_verification(Self, Bool) -> Self
 pub fn VerifyAuthenticationOptions::with_advanced_fido_user_verification(Self, @types.UserVerification) -> Self
@@ -220,21 +235,25 @@ pub fn VerifyAuthenticationOptions::with_sign_count_policy(Self, SignCountPolicy
 pub fn VerifyAuthenticationOptions::with_sign_count_policy_permissive(Self) -> Self
 pub fn VerifyAuthenticationOptions::with_sign_count_policy_strict(Self) -> Self
 
+#derive(Eq, @debug.Debug)
 pub struct VerifyRegistrationOptions {
   expected_challenge : Bytes
   expected_origins : Array[String]
+  expected_top_origins : Array[String]?
   expected_rp_id : String
   expected_rp_ids : Array[String]?
   expected_types : Array[String]?
   require_user_verification : Bool
   require_user_presence : Bool
   attestation_safetynet_enforce_cts_check : Bool
-} derive(Eq, Show)
+}
 pub fn VerifyRegistrationOptions::new(Bytes, String, String) -> Self
 pub fn VerifyRegistrationOptions::require_user_presence(Self, Bool) -> Self
 pub fn VerifyRegistrationOptions::require_user_verification(Self, Bool) -> Self
 pub fn VerifyRegistrationOptions::with_attestation_safetynet_enforce_cts_check(Self, Bool) -> Self
 pub fn VerifyRegistrationOptions::with_expected_rp_ids(Self, Array[String]) -> Self
+pub fn VerifyRegistrationOptions::with_expected_top_origin(Self, String) -> Self
+pub fn VerifyRegistrationOptions::with_expected_top_origins(Self, Array[String]) -> Self
 pub fn VerifyRegistrationOptions::with_expected_types(Self, Array[String]) -> Self
 pub fn VerifyRegistrationOptions::with_origins(Bytes, Array[String], String) -> Self
 pub fn VerifyRegistrationOptions::with_rp_ids(Bytes, Array[String], Array[String]) -> Self

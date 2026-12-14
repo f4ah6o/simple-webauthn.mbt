@@ -26,6 +26,7 @@ pub suberror ECDSAError {
 
 ///|
 /// Parsed EC2 public key coordinates.
+#derive(Debug, Eq)
 pub struct EC2PublicKey {
   /// X coordinate (32 bytes for P-256)
   x : Bytes
@@ -33,7 +34,7 @@ pub struct EC2PublicKey {
   y : Bytes
   /// COSE algorithm (-7 for ES256)
   alg : Int32
-} derive(Show, Eq)
+}
 
 ///|
 /// Create a new EC2 public key from coordinates.

@@ -2,12 +2,14 @@
 package "f4ah6o/simple-webauthn/types"
 
 import {
+  "moonbitlang/core/debug",
   "moonbitlang/core/json",
 }
 
 // Values
 
 // Errors
+#derive(@debug.Debug)
 pub(all) suberror WebAuthnError {
   InvalidBase64URL(String)
   InvalidAuthenticatorData(String)
@@ -19,26 +21,28 @@ pub(all) suberror WebAuthnError {
   OriginMismatch(expected~ : String, actual~ : String)
   RpIdMismatch(expected~ : String, actual~ : String)
   UserVerificationRequired
-  CounterTooLow(expected~ : UInt, actual~ : UInt)
+  CounterTooLow(expected~ : UInt32, actual~ : UInt32)
   UnsupportedAttestationFormat(String)
   WebAuthnNotSupported
   UserCancelled
   Timeout
   Unknown(String)
-} derive(Show)
+}
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub(all) enum AttestationConveyance {
   None
   Indirect
   Direct
   Enterprise
-} derive(Eq, Show)
+}
 pub fn AttestationConveyance::from_string(String) -> Self?
 pub fn AttestationConveyance::to_string(Self) -> String
-pub impl ToJson for AttestationConveyance
 pub impl @json.FromJson for AttestationConveyance
+pub impl @json.ToJson for AttestationConveyance
 
+#derive(Eq, @debug.Debug)
 pub(all) enum AttestationFormat {
   None
   Packed
@@ -47,49 +51,54 @@ pub(all) enum AttestationFormat {
   AndroidSafetynet
   Tpm
   Apple
-} derive(Eq, Show)
+}
 pub fn AttestationFormat::from_string(String) -> Self?
 pub fn AttestationFormat::to_string(Self) -> String
-pub impl ToJson for AttestationFormat
+pub impl @json.ToJson for AttestationFormat
 
+#derive(Eq, @debug.Debug)
 pub struct AuthenticationInfo {
   credential_id : Bytes
-  new_counter : UInt
+  new_counter : UInt32
   credential_device_type : CredentialDeviceType
   credential_backed_up : Bool
   origin : String
   rp_id_hash : Bytes
-} derive(Eq, Show)
+}
 
+#derive(Eq, @debug.Debug)
 pub struct AuthenticationResponseJSON {
   id : Base64URLString
   raw_id : Base64URLString
   response : AuthenticatorAssertionResponseJSON
   authenticator_attachment : AuthenticatorAttachment?
-  client_extension_results : Json
+  client_extension_results : @json.Json
   type_ : PublicKeyCredentialType
-} derive(Eq, Show)
-pub impl ToJson for AuthenticationResponseJSON
+}
 pub impl @json.FromJson for AuthenticationResponseJSON
+pub impl @json.ToJson for AuthenticationResponseJSON
 
+#derive(Eq, @debug.Debug)
 pub struct AuthenticatorAssertionResponseJSON {
   client_data_json : Base64URLString
   authenticator_data : Base64URLString
   signature : Base64URLString
   user_handle : Base64URLString?
-} derive(Eq, Show)
-pub impl ToJson for AuthenticatorAssertionResponseJSON
+}
 pub impl @json.FromJson for AuthenticatorAssertionResponseJSON
+pub impl @json.ToJson for AuthenticatorAssertionResponseJSON
 
+#derive(Eq, @debug.Debug)
 pub(all) enum AuthenticatorAttachment {
   Platform
   CrossPlatform
-} derive(Eq, Show)
+}
 pub fn AuthenticatorAttachment::from_string(String) -> Self?
 pub fn AuthenticatorAttachment::to_string(Self) -> String
-pub impl ToJson for AuthenticatorAttachment
 pub impl @json.FromJson for AuthenticatorAttachment
+pub impl @json.ToJson for AuthenticatorAttachment
 
+#derive(Eq, @debug.Debug)
 pub struct AuthenticatorAttestationResponseJSON {
   client_data_json : Base64URLString
   attestation_object : Base64URLString
@@ -97,10 +106,11 @@ pub struct AuthenticatorAttestationResponseJSON {
   transports : Array[AuthenticatorTransport]?
   public_key_algorithm : COSEAlgorithm?
   public_key : Base64URLString?
-} derive(Eq, Show)
-pub impl ToJson for AuthenticatorAttestationResponseJSON
+}
 pub impl @json.FromJson for AuthenticatorAttestationResponseJSON
+pub impl @json.ToJson for AuthenticatorAttestationResponseJSON
 
+#derive(Eq, @debug.Debug)
 pub struct AuthenticatorFlags {
   up : Bool
   uv : Bool
@@ -109,19 +119,21 @@ pub struct AuthenticatorFlags {
   at : Bool
   ed : Bool
   raw : Byte
-} derive(Eq, Show)
+}
 pub fn AuthenticatorFlags::credential_backed_up(Self) -> Bool
 pub fn AuthenticatorFlags::credential_device_type(Self) -> CredentialDeviceType
 
+#derive(Eq, @debug.Debug)
 pub struct AuthenticatorSelectionCriteria {
   authenticator_attachment : AuthenticatorAttachment?
   resident_key : ResidentKey?
   require_resident_key : Bool?
   user_verification : UserVerification?
-} derive(Eq, Show)
-pub impl ToJson for AuthenticatorSelectionCriteria
+}
 pub impl @json.FromJson for AuthenticatorSelectionCriteria
+pub impl @json.ToJson for AuthenticatorSelectionCriteria
 
+#derive(Eq, @debug.Debug)
 pub(all) enum AuthenticatorTransport {
   Ble
   Cable
@@ -130,20 +142,23 @@ pub(all) enum AuthenticatorTransport {
   Nfc
   SmartCard
   Usb
-} derive(Eq, Show)
+  Other(String)
+}
 pub fn AuthenticatorTransport::from_string(String) -> Self?
 pub fn AuthenticatorTransport::to_string(Self) -> String
-pub impl ToJson for AuthenticatorTransport
 pub impl @json.FromJson for AuthenticatorTransport
+pub impl @json.ToJson for AuthenticatorTransport
 
+#derive(Eq, @debug.Debug)
 pub struct Base64URLString {
   value : String
-} derive(Eq, Show)
+}
 pub fn Base64URLString::new(String) -> Self
 pub fn Base64URLString::to_string(Self) -> String
-pub impl ToJson for Base64URLString
 pub impl @json.FromJson for Base64URLString
+pub impl @json.ToJson for Base64URLString
 
+#derive(Eq, @debug.Debug)
 pub(all) enum COSEAlgorithm {
   ES256
   EdDSA
@@ -157,228 +172,253 @@ pub(all) enum COSEAlgorithm {
   RS384
   RS512
   RS1
-} derive(Eq, Show)
-pub fn COSEAlgorithm::from_int(Int) -> Self?
-pub fn COSEAlgorithm::to_int(Self) -> Int
-pub impl ToJson for COSEAlgorithm
+}
+pub fn COSEAlgorithm::from_int(Int32) -> Self?
+pub fn COSEAlgorithm::to_int(Self) -> Int32
 pub impl @json.FromJson for COSEAlgorithm
+pub impl @json.ToJson for COSEAlgorithm
 
+#derive(Eq, @debug.Debug)
 pub(all) enum COSECurve {
   P256
   P384
   P521
   Ed25519
   Secp256k1
-} derive(Eq, Show)
-pub fn COSECurve::from_int(Int) -> Self?
-pub fn COSECurve::to_int(Self) -> Int
+}
+pub fn COSECurve::from_int(Int32) -> Self?
+pub fn COSECurve::to_int(Self) -> Int32
 
+#derive(Eq, @debug.Debug)
 pub(all) enum COSEKeyType {
   OKP
   EC2
   RSA
-} derive(Eq, Show)
-pub fn COSEKeyType::from_int(Int) -> Self?
-pub fn COSEKeyType::to_int(Self) -> Int
+}
+pub fn COSEKeyType::from_int(Int32) -> Self?
+pub fn COSEKeyType::to_int(Self) -> Int32
 
+#derive(Eq, @debug.Debug)
 pub(all) enum COSEPublicKey {
   OKP(COSEPublicKeyOKP)
   EC2(COSEPublicKeyEC2)
   RSA(COSEPublicKeyRSA)
-} derive(Eq, Show)
+}
 pub fn COSEPublicKey::algorithm(Self) -> COSEAlgorithm
 pub fn COSEPublicKey::key_type(Self) -> COSEKeyType
 
+#derive(Eq, @debug.Debug)
 pub struct COSEPublicKeyEC2 {
   kty : COSEKeyType
   alg : COSEAlgorithm
   crv : COSECurve
   x : Bytes
   y : Bytes
-} derive(Eq, Show)
+}
 
+#derive(Eq, @debug.Debug)
 pub struct COSEPublicKeyOKP {
   kty : COSEKeyType
   alg : COSEAlgorithm
   crv : COSECurve
   x : Bytes
-} derive(Eq, Show)
+}
 
+#derive(Eq, @debug.Debug)
 pub struct COSEPublicKeyRSA {
   kty : COSEKeyType
   alg : COSEAlgorithm
   n : Bytes
   e : Bytes
-} derive(Eq, Show)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) enum CredentialDeviceType {
   SingleDevice
   MultiDevice
-} derive(Eq, Show)
+}
 pub fn CredentialDeviceType::to_string(Self) -> String
-pub impl ToJson for CredentialDeviceType
+pub impl @json.ToJson for CredentialDeviceType
 
+#derive(Eq, @debug.Debug)
 pub struct ParsedAttestationObject {
   fmt : AttestationFormat
-  att_stmt : Json
+  att_stmt : @json.Json
   auth_data : Bytes
-} derive(Eq, Show)
+}
 
+#derive(Eq, @debug.Debug)
 pub struct ParsedAuthenticatorData {
   rp_id_hash : Bytes
   flags : AuthenticatorFlags
-  counter : UInt
+  counter : UInt32
   aaguid : Bytes?
   credential_id : Bytes?
   credential_public_key : Bytes?
-  extensions_data : Json?
-} derive(Eq, Show)
+  extensions_data : @json.Json?
+}
 
+#derive(Eq, @debug.Debug)
 pub struct ParsedClientDataJSON {
   type_ : String
   challenge : Base64URLString
   origin : String
   cross_origin : Bool?
-  token_binding : Json?
-} derive(Eq, Show)
+  token_binding : @json.Json?
+}
 
+#derive(Eq, @debug.Debug)
 pub struct PublicKeyCredentialCreationOptionsJSON {
   rp : RelyingParty
   user : PublicKeyCredentialUserEntity
   challenge : Base64URLString
   pub_key_cred_params : Array[PublicKeyCredentialParameters]
-  timeout : Int?
+  timeout : Int32?
   exclude_credentials : Array[PublicKeyCredentialDescriptor]?
   authenticator_selection : AuthenticatorSelectionCriteria?
   hints : Array[PublicKeyCredentialHint]?
   attestation : AttestationConveyance?
   attestation_formats : Array[AttestationFormat]?
-  extensions : Json?
-} derive(Eq, Show)
-pub fn PublicKeyCredentialCreationOptionsJSON::new(RelyingParty, PublicKeyCredentialUserEntity, Base64URLString, Array[PublicKeyCredentialParameters], timeout? : Int?, exclude_credentials? : Array[PublicKeyCredentialDescriptor]?, authenticator_selection? : AuthenticatorSelectionCriteria?, hints? : Array[PublicKeyCredentialHint]?, attestation? : AttestationConveyance?, attestation_formats? : Array[AttestationFormat]?, extensions? : Json?) -> Self
-pub impl ToJson for PublicKeyCredentialCreationOptionsJSON
+  extensions : @json.Json?
+}
+pub fn PublicKeyCredentialCreationOptionsJSON::new(RelyingParty, PublicKeyCredentialUserEntity, Base64URLString, Array[PublicKeyCredentialParameters], timeout? : Int32?, exclude_credentials? : Array[PublicKeyCredentialDescriptor]?, authenticator_selection? : AuthenticatorSelectionCriteria?, hints? : Array[PublicKeyCredentialHint]?, attestation? : AttestationConveyance?, attestation_formats? : Array[AttestationFormat]?, extensions? : @json.Json?) -> Self
 pub impl @json.FromJson for PublicKeyCredentialCreationOptionsJSON
+pub impl @json.ToJson for PublicKeyCredentialCreationOptionsJSON
 
+#derive(Eq, @debug.Debug)
 pub struct PublicKeyCredentialDescriptor {
   id : Base64URLString
   type_ : PublicKeyCredentialType
   transports : Array[AuthenticatorTransport]?
-} derive(Eq, Show)
+}
 pub fn PublicKeyCredentialDescriptor::new(Base64URLString, transports? : Array[AuthenticatorTransport]?) -> Self
-pub impl ToJson for PublicKeyCredentialDescriptor
 pub impl @json.FromJson for PublicKeyCredentialDescriptor
+pub impl @json.ToJson for PublicKeyCredentialDescriptor
 
+#derive(Eq, @debug.Debug)
 pub(all) enum PublicKeyCredentialHint {
   Hybrid
   SecurityKey
   ClientDevice
-} derive(Eq, Show)
+}
 pub fn PublicKeyCredentialHint::from_string(String) -> Self?
 pub fn PublicKeyCredentialHint::to_string(Self) -> String
-pub impl ToJson for PublicKeyCredentialHint
 pub impl @json.FromJson for PublicKeyCredentialHint
+pub impl @json.ToJson for PublicKeyCredentialHint
 
+#derive(Eq, @debug.Debug)
 pub struct PublicKeyCredentialParameters {
   type_ : PublicKeyCredentialType
   alg : COSEAlgorithm
-} derive(Eq, Show)
+}
 pub fn PublicKeyCredentialParameters::new(COSEAlgorithm) -> Self
-pub impl ToJson for PublicKeyCredentialParameters
 pub impl @json.FromJson for PublicKeyCredentialParameters
+pub impl @json.ToJson for PublicKeyCredentialParameters
 
+#derive(Eq, @debug.Debug)
 pub struct PublicKeyCredentialRequestOptionsJSON {
   challenge : Base64URLString
-  timeout : Int?
+  timeout : Int32?
   rp_id : String?
   allow_credentials : Array[PublicKeyCredentialDescriptor]?
   user_verification : UserVerification?
   hints : Array[PublicKeyCredentialHint]?
-  extensions : Json?
-} derive(Eq, Show)
-pub fn PublicKeyCredentialRequestOptionsJSON::new(Base64URLString, timeout? : Int?, rp_id? : String?, allow_credentials? : Array[PublicKeyCredentialDescriptor]?, user_verification? : UserVerification?, hints? : Array[PublicKeyCredentialHint]?, extensions? : Json?) -> Self
-pub impl ToJson for PublicKeyCredentialRequestOptionsJSON
+  extensions : @json.Json?
+}
+pub fn PublicKeyCredentialRequestOptionsJSON::new(Base64URLString, timeout? : Int32?, rp_id? : String?, allow_credentials? : Array[PublicKeyCredentialDescriptor]?, user_verification? : UserVerification?, hints? : Array[PublicKeyCredentialHint]?, extensions? : @json.Json?) -> Self
 pub impl @json.FromJson for PublicKeyCredentialRequestOptionsJSON
+pub impl @json.ToJson for PublicKeyCredentialRequestOptionsJSON
 
+#derive(Eq, @debug.Debug)
 pub(all) enum PublicKeyCredentialType {
   PublicKey
-} derive(Eq, Show)
+}
 pub fn PublicKeyCredentialType::from_string(String) -> Self?
 pub fn PublicKeyCredentialType::to_string(Self) -> String
-pub impl ToJson for PublicKeyCredentialType
 pub impl @json.FromJson for PublicKeyCredentialType
+pub impl @json.ToJson for PublicKeyCredentialType
 
+#derive(Eq, @debug.Debug)
 pub struct PublicKeyCredentialUserEntity {
   id : String
   name : String
   display_name : String
-} derive(Eq, Show)
+}
 pub fn PublicKeyCredentialUserEntity::new(String, String, String) -> Self
-pub impl ToJson for PublicKeyCredentialUserEntity
 pub impl @json.FromJson for PublicKeyCredentialUserEntity
+pub impl @json.ToJson for PublicKeyCredentialUserEntity
 
+#derive(Eq, @debug.Debug)
 pub struct RegistrationInfo {
   credential_id : Bytes
   credential_public_key : Bytes
-  counter : UInt
+  counter : UInt32
   credential_device_type : CredentialDeviceType
   credential_backed_up : Bool
   aaguid : String
   attestation_format : AttestationFormat
-} derive(Eq, Show)
+}
 
+#derive(Eq, @debug.Debug)
 pub struct RegistrationResponseJSON {
   id : Base64URLString
   raw_id : Base64URLString
   response : AuthenticatorAttestationResponseJSON
   authenticator_attachment : AuthenticatorAttachment?
-  client_extension_results : Json
+  client_extension_results : @json.Json
   type_ : PublicKeyCredentialType
-} derive(Eq, Show)
-pub impl ToJson for RegistrationResponseJSON
+}
 pub impl @json.FromJson for RegistrationResponseJSON
+pub impl @json.ToJson for RegistrationResponseJSON
 
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub struct RelyingParty {
   id : String?
   name : String
-} derive(Eq, Show, ToJson, @json.FromJson)
+}
 pub fn RelyingParty::new(String, id? : String?) -> Self
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ResidentKey {
   Discouraged
   Preferred
   Required
-} derive(Eq, Show)
+}
 pub fn ResidentKey::from_string(String) -> Self?
 pub fn ResidentKey::to_string(Self) -> String
-pub impl ToJson for ResidentKey
 pub impl @json.FromJson for ResidentKey
+pub impl @json.ToJson for ResidentKey
 
+#derive(Eq, @debug.Debug)
 pub(all) enum UserVerification {
   Required
   Preferred
   Discouraged
-} derive(Eq, Show)
+}
 pub fn UserVerification::from_string(String) -> Self?
 pub fn UserVerification::to_string(Self) -> String
-pub impl ToJson for UserVerification
 pub impl @json.FromJson for UserVerification
+pub impl @json.ToJson for UserVerification
 
+#derive(Eq, @debug.Debug)
 pub struct VerifiedAuthenticationResponse {
   verified : Bool
   authentication_info : AuthenticationInfo?
-} derive(Eq, Show)
+}
 
+#derive(Eq, @debug.Debug)
 pub struct VerifiedRegistrationResponse {
   verified : Bool
   registration_info : RegistrationInfo?
-} derive(Eq, Show)
+}
 
+#derive(Eq, @debug.Debug)
 pub struct WebAuthnCredential {
   id : Base64URLString
   public_key : Bytes
-  counter : UInt
+  counter : UInt32
   transports : Array[AuthenticatorTransport]?
-} derive(Eq, Show)
+}
 
 // Type aliases
 

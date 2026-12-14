@@ -5,13 +5,15 @@
 
 ///|
 /// Verification behavior for unknown AAGUIDs.
+#derive(Debug, Eq)
 pub(all) enum VerificationMode {
   Permissive
   Strict
-} derive(Show, Eq)
+}
 
 ///|
 /// Root certificate store identifiers.
+#derive(Debug, Eq)
 pub(all) enum RootCertIdentifier {
   NoneAttestation
   Packed
@@ -21,7 +23,7 @@ pub(all) enum RootCertIdentifier {
   AndroidSafetyNet
   Apple
   Mds
-} derive(Show, Eq)
+}
 
 ///|
 pub fn RootCertIdentifier::to_string(self : RootCertIdentifier) -> String {
@@ -39,13 +41,14 @@ pub fn RootCertIdentifier::to_string(self : RootCertIdentifier) -> String {
 
 ///|
 /// Minimal metadata statement cache entry.
+#derive(Debug, Eq)
 pub struct MetadataStatement {
   aaguid : String
   raw : Json
-} derive(Show, Eq, Debug)
+}
 
 ///|
-pub extend MetadataStatement with @moonbitlang/core/debug.Debug::{to_repr}
+pub extend MetadataStatement with Debug::{to_repr}
 
 ///|
 pub fn MetadataStatement::new(aaguid : String, raw : Json) -> MetadataStatement {
@@ -54,28 +57,31 @@ pub fn MetadataStatement::new(aaguid : String, raw : Json) -> MetadataStatement 
 
 ///|
 /// Status report entry from MDS payload.
+#derive(Debug, Eq)
 pub struct StatusReport {
   status : String
   effective_date : String?
   certificate : String?
-} derive(Show, Eq)
+}
 
 ///|
 /// Cached BLOB entry information.
+#derive(Debug, Eq)
 pub struct MetadataBlobEntry {
   aaguid : String
   metadata_statement : MetadataStatement
   status_reports : Array[StatusReport]
   time_of_last_status_change : String?
-} derive(Show, Eq)
+}
 
 ///|
 /// Options to initialize metadata cache.
+#derive(Debug, Eq)
 pub struct MetadataServiceInitializeOptions {
   mds_servers : Array[String]?
   statements : Array[MetadataStatement]?
   verification_mode : VerificationMode?
-} derive(Show, Eq)
+}
 
 ///|
 pub fn MetadataServiceInitializeOptions::new(
@@ -243,7 +249,7 @@ pub fn metadata_service_get_statement(
 pub fn metadata_service_get_statement_bytes(
   aaguid : Bytes,
 ) -> MetadataStatement? raise MetadataServiceError {
-  let aaguid_str = aaguid_bytes_to_string(aaguid) catch { err => raise err }
+  let aaguid_str = aaguid_bytes_to_string(aaguid)
   metadata_service_get_statement(aaguid_str)
 }
 

@@ -37,6 +37,7 @@
 /// 
 /// This represents the data that should be stored in your database
 /// after a successful registration.
+#derive(Debug, Eq)
 pub struct AuthenticatorCredential {
   /// The credential ID (unique per credential)
   credential_id : Bytes
@@ -44,7 +45,7 @@ pub struct AuthenticatorCredential {
   public_key : Bytes
   /// The current signature counter (0 initially, incremented on each use)
   sign_count : UInt32
-} derive(Show, Eq)
+}
 
 ///|
 /// Create a new authenticator credential.
@@ -58,6 +59,7 @@ pub fn AuthenticatorCredential::new(
 
 ///|
 /// Options for authentication verification.
+#derive(Debug, Eq)
 pub struct VerifyAuthenticationOptions {
   /// Expected challenge (must match clientDataJSON.challenge)
   expected_challenge : Bytes
@@ -80,7 +82,7 @@ pub struct VerifyAuthenticationOptions {
   credential : AuthenticatorCredential
   /// Policy for handling signature counter validation (default: AllowZero)
   sign_count_policy : SignCountPolicy
-} derive(Show, Eq)
+}
 
 ///|
 /// Create default verification options.
@@ -221,6 +223,7 @@ pub fn VerifyAuthenticationOptions::with_sign_count_policy_permissive(
 
 ///|
 /// Result of successful authentication verification.
+#derive(Debug, Eq)
 pub struct VerifiedAuthentication {
   /// The credential ID that was used
   credential_id : Bytes
@@ -232,7 +235,7 @@ pub struct VerifiedAuthentication {
   backup_eligible : Bool
   /// Whether the credential has been backed up
   backup_state : Bool
-} derive(Show, Eq)
+}
 
 ///|
 /// Verify a WebAuthn authentication response.
@@ -276,6 +279,9 @@ pub fn verify_authentication_response(
   signature : Bytes,
   options : VerifyAuthenticationOptions,
 ) -> VerifiedAuthentication raise AuthenticationVerifyError {
+  // Step 0: Validate expected RP ID and expected origins (SimpleWebAuthn v14.1.0)
+  validate_expected_auth_options(options)
+
   // Step 1: Verify credential ID matches stored credential
   verify_credential_id(credential_id, options)
 
@@ -334,11 +340,9 @@ fn verify_credential_id(
   credential_id : Bytes,
   options : VerifyAuthenticationOptions,
 ) -> Unit raise AuthenticationVerifyError {
-  if not(
-      @helpers.constant_time_equal(
-        credential_id,
-        options.credential.credential_id,
-      ),
+  if !@helpers.constant_time_equal(
+      credential_id,
+      options.credential.credential_id,
     ) {
     raise CredentialNotAllowed("Credential ID does not match stored credential")
   }
@@ -378,7 +382,7 @@ fn parse_and_verify_auth_client_data(
   }
   match options.expected_types {
     Some(expected_types) =>
-      if not(expected_types.iter().any(fn(t) { t == actual_type })) {
+      if !expected_types.iter().any(fn(t) { t == actual_type }) {
         raise InvalidClientDataType("Unexpected type '\{actual_type}'")
       }
     None =>
@@ -390,11 +394,9 @@ fn parse_and_verify_auth_client_data(
   }
 
   // Verify challenge
-  if not(
-      @helpers.constant_time_equal(
-        client_data.challenge,
-        options.expected_challenge,
-      ),
+  if !@helpers.constant_time_equal(
+      client_data.challenge,
+      options.expected_challenge,
     ) {
     raise ChallengeMismatch("Challenge does not match expected value")
   }
@@ -414,7 +416,7 @@ fn parse_and_verify_auth_client_data(
   let origin_matches = options.expected_origins
     .iter()
     .any(fn(expected) { client_data.origin == expected })
-  if not(origin_matches) {
+  if !origin_matches {
     raise OriginMismatch(
       "Origin '\{client_data.origin}' not in allowed origins",
     )
@@ -439,23 +441,23 @@ fn verify_auth_authenticator_data(
       let expected_hash = @crypto.hash_rp_id(rp_id)
       @helpers.constant_time_equal(auth_data.rp_id_hash, expected_hash)
     })
-  if not(rp_id_matches) {
+  if !rp_id_matches {
     raise RpIdHashMismatch("rpIdHash does not match expected rpId")
   }
 
   // Verify UP/UV according to advanced FIDO config or default WebAuthn rules.
   match options.advanced_fido_user_verification {
     Some(@types.UserVerification::Required) =>
-      if not(auth_data.flags.user_verified) {
+      if !auth_data.flags.user_verified {
         raise UserVerificationRequired
       }
     Some(@types.UserVerification::Preferred) => ()
     Some(@types.UserVerification::Discouraged) => ()
     None => {
-      if not(auth_data.flags.user_present) {
+      if !auth_data.flags.user_present {
         raise UserNotPresent
       }
-      if options.require_user_verification && not(auth_data.flags.user_verified) {
+      if options.require_user_verification && !auth_data.flags.user_verified {
         raise UserVerificationRequired
       }
     }
@@ -472,7 +474,7 @@ fn verify_signature(
   signature : Bytes,
   public_key : Bytes,
 ) -> Unit raise AuthenticationVerifyError {
-  let parsed_key = @crypto.parse_cose_ec2_key(public_key) catch {
+  let parsed_key = @crypto.parse_cose_public_key(public_key) catch {
     @crypto.ECDSAError::InvalidPublicKey(msg) =>
       raise InvalidPublicKey("Invalid COSE key: \{msg}")
     @crypto.ECDSAError::UnsupportedAlgorithm(value) =>
@@ -483,8 +485,10 @@ fn verify_signature(
       raise InvalidPublicKey("Verification failed: \{msg}")
   }
 
-  let is_valid = @crypto.verify_es256_sync(parsed_key, signature, signed_data)
-  if not(is_valid) {
+  let is_valid = @crypto.verify_cose_signature_sync(
+    parsed_key, signature, signed_data,
+  )
+  if !is_valid {
     raise SignatureVerificationFailed("Signature verification failed")
   }
 }
@@ -528,9 +532,9 @@ fn verify_sign_count(
 ///|
 /// Concatenate two byte arrays.
 fn concat_bytes(a : Bytes, b : Bytes) -> Bytes {
-  let buf = @buffer.new()
-  buf.write_bytes(a)
-  buf.write_bytes(b)
+  let buf = Buffer()
+  buf.write_bytesview(a[:])
+  buf.write_bytesview(b[:])
   buf.to_bytes()
 }
 
@@ -601,6 +605,15 @@ pub async fn verify_authentication_response_async(
   signature : Bytes,
   options : VerifyAuthenticationOptions,
 ) -> Result[VerifiedAuthentication, AuthenticationVerifyError] {
+  // Step 0: Validate expected RP ID and expected origins (SimpleWebAuthn v14.1.0)
+  let opts_check = try {
+    validate_expected_auth_options(options)
+    Ok(())
+  } catch {
+    e => Err(e)
+  }
+  guard opts_check is Ok(_) else { return Err(opts_check.unwrap_err()) }
+
   // Step 1: Verify credential ID matches stored credential
   let cred_check = try {
     verify_credential_id(credential_id, options)
@@ -656,9 +669,9 @@ pub async fn verify_authentication_response_async(
   }
   guard auth_verify is Ok(_) else { return Err(auth_verify.unwrap_err()) }
 
-  // Step 5: Parse public key from COSE format
+  // Step 5: Parse public key from COSE format (EC2, OKP, RSA)
   let public_key_result = Ok(
-    @crypto.parse_cose_ec2_key(options.credential.public_key) catch {
+    @crypto.parse_cose_public_key(options.credential.public_key) catch {
       @crypto.ECDSAError::InvalidPublicKey(msg) =>
         raise AuthenticationVerifyError::InvalidPublicKey(
           "Invalid COSE key: \{msg}",
@@ -690,8 +703,10 @@ pub async fn verify_authentication_response_async(
   // signedData = authenticatorDataBytes + SHA256(clientDataJSON)
   let client_data_hash = @crypto.sha256(client_data_json)
   let signed_data = concat_bytes(authenticator_data_bytes, client_data_hash)
-  let sig_valid = @crypto.verify_es256_async(public_key, signature, signed_data)
-  if not(sig_valid) {
+  let sig_valid = @crypto.verify_cose_signature_async(
+    public_key, signature, signed_data,
+  )
+  if !sig_valid {
     return Err(SignatureVerificationFailed("Signature verification failed"))
   }
 
@@ -745,4 +760,23 @@ pub async fn verify_authentication_response_b64_async(
   verify_authentication_response_async(
     credential_id, client_data_json, authenticator_data, signature, options,
   )
+}
+
+///|
+fn validate_expected_auth_options(
+  options : VerifyAuthenticationOptions,
+) -> Unit raise AuthenticationVerifyError {
+  if options.expected_origins.length() == 0 ||
+    options.expected_origins.iter().any(fn(o) { o.trim() == "" }) {
+    raise ValidationError(
+      "expected_origins must be a non-empty list of non-empty origin strings",
+    )
+  }
+  let rp_ids = match options.expected_rp_ids {
+    Some(ids) => ids
+    None => [options.expected_rp_id]
+  }
+  if rp_ids.length() == 0 || rp_ids.iter().any(fn(id) { id.trim() == "" }) {
+    raise ValidationError("expected_rp_id must be a non-empty RP ID string")
+  }
 }

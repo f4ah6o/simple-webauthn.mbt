@@ -62,6 +62,7 @@ pub suberror CborError {
 }
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub enum CborValue {
   VUInt(UInt64)
   VInt(Int64)
@@ -74,7 +75,7 @@ pub enum CborValue {
   VNull
   VUndefined
   VDouble(Double)
-} derive(Eq, @debug.Debug)
+}
 pub fn CborValue::equal(Self, Self) -> Bool
 pub fn CborValue::not_equal(Self, Self) -> Bool
 pub fn CborValue::output(Self, &Logger) -> Unit

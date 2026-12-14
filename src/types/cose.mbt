@@ -1,10 +1,11 @@
 ///|
 /// COSE Key Types.
+#derive(Debug, Eq)
 pub(all) enum COSEKeyType {
   OKP // 1 - Octet Key Pair
   EC2 // 2 - Elliptic Curve
   RSA // 3 - RSA
-} derive(Show, Eq)
+}
 
 ///|
 pub fn COSEKeyType::to_int(self : COSEKeyType) -> Int32 {
@@ -27,6 +28,7 @@ pub fn COSEKeyType::from_int(n : Int32) -> COSEKeyType? {
 
 ///|
 /// COSE Algorithm identifiers.
+#derive(Debug, Eq)
 pub(all) enum COSEAlgorithm {
   ES256 // -7: ECDSA w/ SHA-256
   EdDSA // -8: EdDSA
@@ -40,7 +42,7 @@ pub(all) enum COSEAlgorithm {
   RS384 // -258: RSASSA-PKCS1-v1_5 w/ SHA-384
   RS512 // -259: RSASSA-PKCS1-v1_5 w/ SHA-512
   RS1 // -65535: RSASSA-PKCS1-v1_5 w/ SHA-1
-} derive(Show, Eq)
+}
 
 ///|
 pub fn COSEAlgorithm::to_int(self : COSEAlgorithm) -> Int32 {
@@ -81,7 +83,7 @@ pub fn COSEAlgorithm::from_int(n : Int32) -> COSEAlgorithm? {
 
 ///|
 pub impl ToJson for COSEAlgorithm with fn to_json(self) {
-  self.to_int().to_json()
+  ToJson::to_json(self.to_int())
 }
 
 ///|
@@ -95,13 +97,14 @@ pub impl FromJson for COSEAlgorithm with fn from_json(json, path) {
 
 ///|
 /// COSE Elliptic Curves.
+#derive(Debug, Eq)
 pub(all) enum COSECurve {
   P256 // 1
   P384 // 2
   P521 // 3
   Ed25519 // 6
   Secp256k1 // 8
-} derive(Show, Eq)
+}
 
 ///|
 pub fn COSECurve::to_int(self : COSECurve) -> Int32 {
@@ -128,39 +131,43 @@ pub fn COSECurve::from_int(n : Int32) -> COSECurve? {
 
 ///|
 /// Decoded COSE public key for OKP keys.
+#derive(Debug, Eq)
 pub struct COSEPublicKeyOKP {
   kty : COSEKeyType
   alg : COSEAlgorithm
   crv : COSECurve
   x : Bytes
-} derive(Show, Eq)
+}
 
 ///|
 /// Decoded COSE public key for EC2 keys.
+#derive(Debug, Eq)
 pub struct COSEPublicKeyEC2 {
   kty : COSEKeyType
   alg : COSEAlgorithm
   crv : COSECurve
   x : Bytes
   y : Bytes
-} derive(Show, Eq)
+}
 
 ///|
 /// Decoded COSE public key for RSA keys.
+#derive(Debug, Eq)
 pub struct COSEPublicKeyRSA {
   kty : COSEKeyType
   alg : COSEAlgorithm
   n : Bytes
   e : Bytes
-} derive(Show, Eq)
+}
 
 ///|
 /// Union type for all COSE public key types.
+#derive(Debug, Eq)
 pub(all) enum COSEPublicKey {
   OKP(COSEPublicKeyOKP)
   EC2(COSEPublicKeyEC2)
   RSA(COSEPublicKeyRSA)
-} derive(Show, Eq)
+}
 
 ///|
 pub fn COSEPublicKey::key_type(self : COSEPublicKey) -> COSEKeyType {
